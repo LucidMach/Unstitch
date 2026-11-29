@@ -733,7 +733,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <button id="workshops-refresh" class="btn-ghost btn-ghost--small">Refresh</button>
         </div>
       </div>
-      <p class="admin-muted">One row per school booking. Each gets a short code and a QR code that opens the hidden workshop hub (not linked anywhere on the site and hidden from search). Give students the QR. The facilitator has their own private link (copy it from the Links column, or open a workshop): it is the only one that shows the Facilitator tab. A code stops working 3 days after the workshop date (or the cut-off you set), or as soon as you switch it off.</p>
+      <p class="admin-muted">One row per school booking. Each gets a short code and a QR code that opens the hidden workshop hub (not linked anywhere on the site and hidden from search). Give students the QR. The facilitator has their own private link (copy it from the Links column, or open a workshop): it is the only one that shows the Facilitator tab. The student code and teacher link stop working 3 days after the workshop date (or the cut-off you set). The school staff form stays open for 21 days after the workshop date. The facilitator link never expires. Switching a workshop off closes all of them at once.</p>
       <table class="admin-table">
         <thead>
           <tr><th>Code</th><th>School</th><th>Date</th><th>Teams</th><th>Status</th><th>Links</th></tr>
@@ -754,7 +754,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <label>Number of teams<input id="wk-teams" type="number" min="1" max="40" value="9" /></label>
           <label>Facilitator link name <span class="admin-muted">(blank = random. Typed as <code>/workshop-NAME</code>; 5-24 letters/numbers, not case sensitive. Pick something others won't guess.)</span><input id="wk-fkey" type="text" maxlength="24" placeholder="e.g. CGGSF" /></label>
           <label>Code <span class="admin-muted">(leave blank to generate one; 4-16 letters/numbers)</span><input id="wk-code" type="text" maxlength="16" placeholder="Auto" style="text-transform: uppercase;" /></label>
-          <label>Stops working after <span class="admin-muted">(optional; blank = 3 days after the workshop date)</span><input id="wk-expires" type="date" /></label>
+          <label>Student code stops working after <span class="admin-muted">(optional; blank = 3 days after the workshop date. The facilitator link ignores this)</span><input id="wk-expires" type="date" /></label>
         </div>
         <label>Notes <span class="admin-muted">(only you see these: teacher contact, room, device notes)</span>
           <textarea id="wk-notes" rows="3" maxlength="2000"></textarea>
@@ -2894,7 +2894,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
 
   function workshopStatus(w: AdminWorkshop): { label: string; cls: string } {
     if (!w.active) return { label: "Off", cls: "" };
-    if (w.expiresAt && new Date(w.expiresAt).getTime() < Date.now()) return { label: "Expired", cls: "" };
+    if (w.expiresAt && new Date(w.expiresAt).getTime() < Date.now()) return { label: "Student code expired", cls: "" };
     return { label: "Live", cls: "is-ok" };
   }
   function workshopLink(code: string): string {

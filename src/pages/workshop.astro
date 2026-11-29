@@ -10,7 +10,7 @@ import { deck } from "../lib/constants/workshopDeck";
 import {
   studentScale, studentStatements, studentReflection,
   facilitatorScale, facilitatorOutcomes, facilitatorDeliveryOpen, facilitatorYesPartlyNo, facilitatorDeliveryChecks,
-  facilitatorOpen, facilitatorObservations, facilitatorSections,
+  facilitatorOpen, facilitatorObservations, facilitatorSections, teacherForm,
 } from "../lib/constants/workshopFeedback";
 
 const phaseData = JSON.stringify(phases);
@@ -65,6 +65,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       <div class="wk-tabs" role="tablist" aria-label="Workshop views" data-wk-tabs hidden>
         <button class="wk-tab is-active" role="tab" id="tab-participants" aria-selected="true" aria-controls="panel-participants" data-wk-tab="participants">Participants</button>
         <button class="wk-tab" role="tab" id="tab-facilitator" aria-selected="false" aria-controls="panel-facilitator" data-wk-tab="facilitator" tabindex="-1">Facilitator</button>
+        <button class="wk-tab" role="tab" id="tab-teacher" aria-selected="false" aria-controls="panel-teacher" data-wk-tab="teacher" tabindex="-1">Teacher feedback</button>
       </div>
 
       <!-- ===== PARTICIPANTS ===== -->
@@ -400,6 +401,73 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           </details>
         </div>
       </section>
+
+      <!-- ===== TEACHER FEEDBACK (facilitator link only; sent with the facilitator key, so it never expires) ===== -->
+      <section class="wk-panel" role="tabpanel" id="panel-teacher" aria-labelledby="tab-teacher" data-wk-panel="teacher" hidden>
+        <div class="wk-wrap wk-tfb">
+          <p class="wk-tfb__eyebrow">Teacher feedback</p>
+          <h2 class="wk-tfb__title">{teacherForm.title}</h2>
+          <p class="wk-tfb__lead">{teacherForm.intro} Hand this device to the teacher at the end of the workshop.</p>
+
+          <form class="wk-tfb__form" data-wk-tfb-form novalidate aria-label={teacherForm.title}>
+            <div class="wk-tfb__q" role="group" aria-labelledby="wk-tfb-q1">
+              <p class="wk-tfb__label" id="wk-tfb-q1">1. {teacherForm.engagement.label}</p>
+              <div class="wk-tfb__choices">
+                {teacherForm.engagement.choices.map((c) => (
+                  <label class="wk-tfb__choice"><input type="radio" name="tfb-engagement" value={c.v} /><span>{c.label}</span></label>
+                ))}
+              </div>
+            </div>
+
+            <div class="wk-tfb__q" role="group" aria-labelledby="wk-tfb-q2">
+              <p class="wk-tfb__label" id="wk-tfb-q2">2. {teacherForm.observed.label} <span class="wk-tfb__hint">{teacherForm.observed.hint}</span></p>
+              <div class="wk-tfb__choices">
+                {teacherForm.observed.choices.map((c) => (
+                  <label class="wk-tfb__choice"><input type="checkbox" name="tfb-observed" value={c.v} /><span>{c.label}</span></label>
+                ))}
+              </div>
+            </div>
+
+            <div class="wk-tfb__q" role="group" aria-labelledby="wk-tfb-q3">
+              <p class="wk-tfb__label" id="wk-tfb-q3">3. {teacherForm.appropriate.label}</p>
+              <div class="wk-tfb__choices">
+                {teacherForm.appropriate.choices.map((c) => (
+                  <label class="wk-tfb__choice"><input type="radio" name="tfb-appropriate" value={c.v} /><span>{c.label}</span></label>
+                ))}
+              </div>
+            </div>
+
+            <div class="wk-tfb__q">
+              <label class="wk-tfb__label" for="wk-tfb-valuable">4. {teacherForm.valuable.label}</label>
+              <textarea id="wk-tfb-valuable" name="tfb-valuable" rows="3" maxlength="1500" placeholder={teacherForm.valuable.placeholder}></textarea>
+            </div>
+
+            <div class="wk-tfb__q">
+              <label class="wk-tfb__label" for="wk-tfb-improve">5. {teacherForm.improve.label}</label>
+              <textarea id="wk-tfb-improve" name="tfb-improve" rows="3" maxlength="1500" placeholder={teacherForm.improve.placeholder}></textarea>
+            </div>
+
+            <div class="wk-tfb__q" role="group" aria-labelledby="wk-tfb-q6">
+              <p class="wk-tfb__label" id="wk-tfb-q6">6. {teacherForm.recommend.label}</p>
+              <div class="wk-tfb__choices wk-tfb__choices--row">
+                {teacherForm.recommend.choices.map((c) => (
+                  <label class="wk-tfb__choice"><input type="radio" name="tfb-recommend" value={c.v} /><span>{c.label}</span></label>
+                ))}
+              </div>
+            </div>
+
+            <p class="wk-tfb__note">Anonymous. Please don't include student names.</p>
+            <p class="wk-tfb__error" role="alert" data-wk-tfb-error hidden></p>
+            <button class="btn btn-filled wk-tfb__send" type="submit" data-wk-tfb-submit>Send feedback</button>
+          </form>
+
+          <div class="wk-tfb__thanks" data-wk-tfb-thanks hidden>
+            <h3 tabindex="-1">Thank you!</h3>
+            <p>Your feedback has been sent. It helps us improve the workshop for the next school.</p>
+            <button type="button" class="wk-link" data-wk-tfb-again>Collect another teacher's response</button>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- ===== Projector overlay ===== -->
@@ -731,6 +799,30 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     .wk-timer__clock.is-done, .wk-proj__clock.is-done, .wk-pill.is-done .wk-pill__clock { animation: none; }
     .wk-bar span, .wk-proj__bar span, .wk-pill__bar span { transition: none; }
   }
+  /* Teacher feedback tab (facilitator link only) */
+  .wk-tfb { max-width: 720px; padding-top: 28px; }
+  .wk-tfb__eyebrow { font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-text-on-pale, #6b3f5c); margin: 0 0 8px; }
+  .wk-tfb__title { font-family: var(--font-display); font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 10px; }
+  .wk-tfb__lead { font-size: 1.02rem; line-height: 1.5; margin: 0 0 20px; }
+  .wk-tfb__form { display: grid; gap: 16px; }
+  .wk-tfb__q { border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; padding: 16px 18px 18px; display: grid; gap: 10px; min-width: 0; }
+  .wk-tfb__label { margin: 0; font-weight: 700; font-size: 1.02rem; line-height: 1.35; }
+  .wk-tfb__hint { display: block; font-weight: 400; font-size: 0.9rem; color: #555; margin-top: 2px; }
+  .wk-tfb__choices { display: grid; gap: 8px; }
+  @media (min-width: 560px) { .wk-tfb__choices--row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .wk-tfb__choice { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border: 1.5px solid var(--ink); border-radius: var(--radius); cursor: pointer; background: #fff; font-size: 1rem; }
+  .wk-tfb__choice input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); margin: 0; }
+  .wk-tfb__choice:has(input:checked) { background: #F7D55C; box-shadow: 0 0 0 2px var(--ink); }
+  .wk-tfb__choice:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wk-tfb__q textarea { font: inherit; font-size: 1rem; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: var(--radius); width: 100%; box-sizing: border-box; resize: vertical; background: #fff; }
+  .wk-tfb__q textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wk-tfb__note { margin: 0; font-size: 0.9rem; color: #555; }
+  .wk-tfb__error { margin: 0; color: #9b1c1c; font-weight: 600; }
+  .wk-tfb__send { justify-self: start; min-width: 220px; min-height: 48px; cursor: pointer; }
+  .wk-tfb__send:disabled { opacity: 0.5; cursor: not-allowed; }
+  .wk-tfb__thanks { border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; padding: 28px 22px; text-align: center; }
+  .wk-tfb__thanks h3 { font-family: var(--font-display); font-size: 1.7rem; margin: 0 0 6px; }
+  .wk-tfb__thanks p { margin: 0 0 12px; }
 </style>
 
 <script>
@@ -782,7 +874,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     const wantFeedback = location.hash === "#feedback";
     // Only a facilitator link shows the tab bar and the facilitator view. Students see the participant page alone.
     $("[data-wk-tabs]").hidden = !isFacilitator;
-    selectTab(isFacilitator && location.hash === "#facilitator" ? "facilitator" : "participants", false);
+    selectTab(isFacilitator && (location.hash === "#facilitator" || location.hash === "#teacher") ? location.hash.slice(1) : "participants", false);
     showFeedbackFormIfNeeded();
     if (isFacilitator) { onFacilitatorReady(wantProjector); ffbShow(); }
     // The QR code on the last slide opens /workshop?c=CODE#feedback: land on the form.
@@ -832,7 +924,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   // ---------------------------------------------------------------- tabs
   const tabs = $$<HTMLButtonElement>("[data-wk-tab]");
   function selectTab(name: string, focus = true) {
-    if (name === "facilitator" && !isFacilitator) name = "participants";
+    if ((name === "facilitator" || name === "teacher") && !isFacilitator) name = "participants";
     tabs.forEach((t) => {
       const on = t.dataset.wkTab === name;
       t.classList.toggle("is-active", on);
@@ -841,7 +933,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       if (on && focus) t.focus();
     });
     $$("[data-wk-panel]").forEach((p) => { p.hidden = p.dataset.wkPanel !== name; });
-    const hash = name === "facilitator" && isFacilitator ? "#facilitator" : "";
+    const hash = isFacilitator && (name === "facilitator" || name === "teacher") ? `#${name}` : "";
     if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
   }
   tabs.forEach((t) => t.addEventListener("click", () => selectTab(t.dataset.wkTab as string, false)));
@@ -1027,6 +1119,63 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     ffbForm.reset();
     ffbSubmissionId = newSubmissionId();
     ffbShow();
+  });
+
+  // ------------------------------------------------- teacher feedback tab (facilitator link only)
+  // Sent with the facilitator key, so it keeps working after the student code has expired.
+  const tfbForm = document.querySelector<HTMLFormElement>("[data-wk-tfb-form]")!;
+  const tfbThanks = $("[data-wk-tfb-thanks]");
+  const tfbError = $("[data-wk-tfb-error]");
+  const tfbSubmit = $<HTMLButtonElement>("[data-wk-tfb-submit]");
+  let tfbSubmissionId = newSubmissionId();
+  const tfbMessage = (text: string) => { tfbError.textContent = text; tfbError.hidden = !text; };
+  const tfbRadio = (name: string) => (tfbForm.querySelector(`input[name="${name}"]:checked`) as HTMLInputElement | null)?.value ?? "";
+  tfbForm.addEventListener("input", () => tfbMessage(""));
+  tfbForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    tfbMessage("");
+    const engagement = tfbRadio("tfb-engagement");
+    const appropriate = tfbRadio("tfb-appropriate");
+    const recommend = tfbRadio("tfb-recommend");
+    if (!engagement) { tfbMessage("Please answer question 1."); return; }
+    if (!appropriate) { tfbMessage("Please answer question 3."); return; }
+    if (!recommend) { tfbMessage("Please answer question 6."); return; }
+    const observed = [...tfbForm.querySelectorAll<HTMLInputElement>('input[name="tfb-observed"]:checked')].map((i) => i.value);
+    const val = (name: string) => (tfbForm.querySelector(`[name="${name}"]`) as HTMLTextAreaElement).value.trim();
+    tfbSubmit.disabled = true;
+    tfbSubmit.textContent = "Sending…";
+    try {
+      const res = await fetch("/api/workshop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          kind: "teacher", key: facilitatorKey, submissionId: tfbSubmissionId, engagement, observed, appropriate,
+          valuable: val("tfb-valuable"), improve: val("tfb-improve"), recommend,
+        }),
+      });
+      if (res.ok) {
+        tfbForm.hidden = true;
+        tfbThanks.hidden = false;
+        ($("[data-wk-tfb-thanks] h3") as HTMLElement).focus();
+        return;
+      }
+      if (res.status === 410) tfbMessage("This workshop has been switched off, so feedback is closed.");
+      else if (res.status === 429) tfbMessage("Too many tries. Wait a moment and try again.");
+      else if (res.status === 400) tfbMessage("Something is missing. Check questions 1, 3 and 6, then try again.");
+      else tfbMessage((await devDetail(res)) || "We couldn't send that. Check your connection and try again.");
+    } catch {
+      tfbMessage("We couldn't send that. Check your connection and try again.");
+    } finally {
+      tfbSubmit.disabled = false;
+      tfbSubmit.textContent = "Send feedback";
+    }
+  });
+  $("[data-wk-tfb-again]").addEventListener("click", () => {
+    tfbForm.reset();
+    tfbSubmissionId = newSubmissionId();
+    tfbForm.hidden = false;
+    tfbThanks.hidden = true;
+    window.scrollTo({ top: 0 });
   });
 
   // --------------------------------------------------------------- deck + timer
