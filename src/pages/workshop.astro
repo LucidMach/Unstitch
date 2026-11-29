@@ -10,7 +10,7 @@ import { deck } from "../lib/constants/workshopDeck";
 import {
   studentScale, studentStatements, studentReflection,
   facilitatorScale, facilitatorOutcomes, facilitatorDeliveryOpen, facilitatorYesPartlyNo, facilitatorDeliveryChecks,
-  facilitatorOpen, facilitatorObservations, facilitatorSections, teacherForm,
+  facilitatorOpen, facilitatorOnboarding, facilitatorSections, teacherForm,
 } from "../lib/constants/workshopFeedback";
 
 const phaseData = JSON.stringify(phases);
@@ -315,18 +315,27 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
 
           <!-- ===== Facilitator feedback (sent with the facilitator link, so students can't send it) ===== -->
           <details class="wk-ffb" id="wk-ffb" data-wk-ffb>
-            <summary class="wk-ffb__summary">After the workshop: your feedback <span>about 5 minutes</span></summary>
+            <summary class="wk-ffb__summary">After the workshop: your feedback <span>about 3 minutes</span></summary>
             <p class="wk-muted">Only you see this tab. Your answers go to Unstitch with the school's other feedback and are not shown to students. What you type is kept on this device until you send it.</p>
+            <p class="wk-muted" data-wk-ob-hint hidden>Your onboarding questions are at the end of the form.</p>
             <form class="wk-ffb__form" data-wk-ffb-form novalidate>
               <fieldset class="wk-ffb__sec">
                 <legend class="wk-h2">{facilitatorSections.a}</legend>
-                <p class="wk-muted">Rate what you saw.</p>
-                {facilitatorOutcomes.map((o, i) => (
-                  <div class="wk-ffb__q">
-                    <p class="wk-ffb__qtext">{i + 1}. {o.q} <span class="wk-ffb__checks">{o.checks}</span></p>
-                    <div class="wk-ffb__row" role="radiogroup" aria-label={o.q}>
+                <p class="wk-muted">{facilitatorSections.aHint}</p>
+                <div class="wk-ffb__legend" aria-hidden="true">
+                  <span></span>
+                  <div>{facilitatorScale.map((c) => <span>{c.label}</span>)}</div>
+                </div>
+                {facilitatorOutcomes.map((o) => (
+                  <div class="wk-ffb__dotrow" role="group" aria-labelledby={`ffb-a-${o.key}`}>
+                    <p class="wk-ffb__qtext" id={`ffb-a-${o.key}`}>{o.q}</p>
+                    <div class="wk-ffb__dots" role="radiogroup" aria-label={o.q}>
                       {facilitatorScale.map((c) => (
-                        <label class="wk-fopt"><input type="radio" name={`a-${o.key}`} value={c.v} /><span>{c.label}</span></label>
+                        <label class={`wk-fdot${c.v === "no" ? " wk-fdot--no" : ""}`}>
+                          <input type="radio" name={`a-${o.key}`} value={c.v} />
+                          <span class="wk-fdot__mark" aria-hidden="true"></span>
+                          <span class="wk-fdot__label">{c.label}</span>
+                        </label>
                       ))}
                     </div>
                   </div>
@@ -336,61 +345,83 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
               <fieldset class="wk-ffb__sec">
                 <legend class="wk-h2">{facilitatorSections.b}</legend>
                 <p class="wk-muted">{facilitatorSections.bHint}</p>
-                {facilitatorDeliveryOpen.map((q, i) => (
+                {facilitatorDeliveryChecks.map((q) => (
                   <div class="wk-ffb__q">
-                    <label class="wk-ffb__qtext" for={`ffb-b-${q.key}`}>{i + 7}. {q.q}</label>
-                    <textarea id={`ffb-b-${q.key}`} class="wk-ffb__text" name={`b-${q.key}`} rows="2" maxlength="1000"></textarea>
-                  </div>
-                ))}
-                {facilitatorDeliveryChecks.map((q, i) => (
-                  <div class="wk-ffb__q">
-                    <p class="wk-ffb__qtext">{i + 9}. {q.q}</p>
+                    <p class="wk-ffb__qtext">{q.q}</p>
                     <div class="wk-ffb__row wk-ffb__row--ypn" role="radiogroup" aria-label={q.q}>
                       {facilitatorYesPartlyNo.map((c) => (
                         <label class="wk-fopt"><input type="radio" name={`k-${q.key}`} value={c.v} /><span>{c.label}</span></label>
                       ))}
                     </div>
-                    <input class="wk-ffb__text wk-ffb__note" type="text" name={`k-${q.key}-note`} maxlength="1000" placeholder="Note (optional)" aria-label={`Note for: ${q.q}`} />
+                    <button type="button" class="wk-link wk-ffb__addnote" data-wk-note-toggle={`k-${q.key}-note`} aria-expanded="false">Add a note</button>
+                    <input class="wk-ffb__text wk-ffb__note" type="text" name={`k-${q.key}-note`} maxlength="1000" placeholder={q.notePrompt} aria-label={`Note for: ${q.q}`} hidden />
                   </div>
                 ))}
               </fieldset>
 
               <fieldset class="wk-ffb__sec">
                 <legend class="wk-h2">{facilitatorSections.c}</legend>
-                {facilitatorOpen.map((q, i) => (
+                {facilitatorDeliveryOpen.map((q) => (
                   <div class="wk-ffb__q">
-                    <label class="wk-ffb__qtext" for={`ffb-o-${q.key}`}>{i + 13}. {q.q}</label>
-                    <textarea id={`ffb-o-${q.key}`} class="wk-ffb__text" name={`o-${q.key}`} rows="2" maxlength="1500"></textarea>
+                    <label class="wk-ffb__qtext" for={`ffb-b-${q.key}`}>{q.q}</label>
+                    <textarea id={`ffb-b-${q.key}`} class="wk-ffb__text" name={`b-${q.key}`} rows="2" maxlength="1000"></textarea>
                   </div>
                 ))}
               </fieldset>
 
               <fieldset class="wk-ffb__sec">
-                <legend class="wk-h2">{facilitatorSections.obs}</legend>
-                {facilitatorObservations.map((o) => (
+                <legend class="wk-h2">{facilitatorSections.d}</legend>
+                {facilitatorOpen.map((q) => (
                   <div class="wk-ffb__q">
-                    {o.kind === "text" ? (
-                      <>
-                        <label class="wk-ffb__qtext" for={`ffb-x-${o.key}`}>{o.label}</label>
-                        <input id={`ffb-x-${o.key}`} class="wk-ffb__text" type="text" name={`x-${o.key}`} maxlength="300" />
-                      </>
-                    ) : (
-                      <>
-                        <p class="wk-ffb__qtext">{o.label}{"note" in o && o.note ? <span class="wk-ffb__checks">{o.note}</span> : null}</p>
-                        <div class="wk-ffb__row wk-ffb__row--ypn" role="radiogroup" aria-label={o.label}>
-                          {facilitatorYesPartlyNo.map((c) => (
-                            <label class="wk-fopt"><input type="radio" name={`x-${o.key}`} value={c.v} /><span>{c.label}</span></label>
-                          ))}
-                        </div>
-                      </>
-                    )}
+                    <label class="wk-ffb__qtext" for={`ffb-o-${q.key}`}>{q.q}</label>
+                    <textarea id={`ffb-o-${q.key}`} class="wk-ffb__text" name={`o-${q.key}`} rows="2" maxlength="1500"></textarea>
                   </div>
                 ))}
+              </fieldset>
+
+              <!-- Guest facilitators only: shown after "Yes, I'll share" in the pop-up (or the link below). -->
+              <fieldset class="wk-ffb__sec wk-ffb__sec--ob" data-wk-ob-sec hidden>
+                <legend class="wk-h2">{facilitatorSections.onboarding}</legend>
+                <p class="wk-muted">{facilitatorSections.onboardingHint}</p>
+                <div class="wk-ffb__q">
+                  <p class="wk-ffb__qtext" id="ffb-ob-prepared">{facilitatorOnboarding.prepared.label}</p>
+                  <div class="wk-ffb__dots wk-ffb__dots--ob" role="radiogroup" aria-labelledby="ffb-ob-prepared">
+                    {facilitatorOnboarding.prepared.choices.map((c) => (
+                      <label class="wk-fdot wk-fdot--show">
+                        <input type="radio" name="ob-prepared" value={c.v} />
+                        <span class="wk-fdot__mark" aria-hidden="true"></span>
+                        <span class="wk-fdot__label">{c.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div class="wk-ffb__q">
+                  <p class="wk-ffb__qtext" id="ffb-ob-helped">{facilitatorOnboarding.helped.label} <span class="wk-ffb__checks">{facilitatorOnboarding.helped.hint}</span></p>
+                  <div class="wk-ffb__row wk-ffb__row--wrap" role="group" aria-labelledby="ffb-ob-helped">
+                    {facilitatorOnboarding.helped.choices.map((c) => (
+                      <label class="wk-fopt"><input type="checkbox" name={`ob-helped-${c.v}`} value={c.v} /><span>{c.label}</span></label>
+                    ))}
+                  </div>
+                  <input class="wk-ffb__text" type="text" name="ob-helpedOther" maxlength="200" placeholder={facilitatorOnboarding.helped.otherPlaceholder} aria-label="Other onboarding resource" data-wk-ob-other hidden />
+                </div>
+                <div class="wk-ffb__q">
+                  <label class="wk-ffb__qtext" for="ffb-ob-missing">{facilitatorOnboarding.missing.label}</label>
+                  <textarea id="ffb-ob-missing" class="wk-ffb__text" name="ob-missing" rows="3" maxlength="2000"></textarea>
+                </div>
+                <div class="wk-ffb__q">
+                  <label class="wk-ffb__qtext" for="ffb-ob-more">{facilitatorOnboarding.more.label} <span class="wk-ffb__checks">{facilitatorOnboarding.more.hint}</span></label>
+                  <textarea id="ffb-ob-more" class="wk-ffb__text" name="ob-more" rows="2" maxlength="2000"></textarea>
+                </div>
+                <div class="wk-ffb__q">
+                  <label class="wk-ffb__qtext" for="ffb-ob-contact">{facilitatorOnboarding.contact.label} <span class="wk-ffb__checks">{facilitatorOnboarding.contact.hint}</span></label>
+                  <input id="ffb-ob-contact" class="wk-ffb__text" type="text" name="ob-contact" maxlength="200" autocomplete="off" />
+                </div>
               </fieldset>
 
               <div class="wk-ffb__foot">
                 <p class="wk-fb__error" role="alert" data-wk-ffb-error hidden></p>
                 <button class="btn btn-filled" type="submit" data-wk-ffb-submit>Send my feedback</button>
+                <button type="button" class="wk-link" data-wk-ob-open hidden>I'm a guest facilitator: share onboarding feedback too</button>
               </div>
             </form>
             <div class="wk-ffb__thanks" data-wk-ffb-thanks hidden>
@@ -399,6 +430,17 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
               <button type="button" class="wk-link" data-wk-ffb-again>Send another set of notes</button>
             </div>
           </details>
+
+          <dialog class="wk-ob-dialog" data-wk-ob-dialog aria-labelledby="wk-ob-title">
+            <h3 id="wk-ob-title">{facilitatorOnboarding.popup.title}</h3>
+            <p>{facilitatorOnboarding.popup.body}</p>
+            <div class="wk-ob-dialog__btns">
+              <button type="button" class="btn btn-filled" data-wk-ob-choice="yes">{facilitatorOnboarding.popup.yes}</button>
+              <button type="button" class="btn btn-ghost" data-wk-ob-choice="later">{facilitatorOnboarding.popup.later}</button>
+              <button type="button" class="wk-link" data-wk-ob-choice="never">{facilitatorOnboarding.popup.never}</button>
+            </div>
+            <p class="wk-muted wk-ob-dialog__note">{facilitatorOnboarding.popup.laterNote}</p>
+          </dialog>
         </div>
       </section>
 
@@ -687,7 +729,6 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-ffb__qtext { margin: 0; font-weight: 600; line-height: 1.4; }
   .wk-ffb__checks { display: block; margin-top: 2px; font-weight: 400; font-size: 0.85rem; color: var(--accent-text-on-pale, #6b3f5c); }
   .wk-ffb__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  @media (min-width: 700px) { .wk-ffb__row { grid-template-columns: repeat(4, minmax(0, 1fr)); } .wk-ffb__row--ypn { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 460px; } }
   .wk-fopt { position: relative; display: grid; place-items: center; min-height: 44px; padding: 6px 8px; border: 1.5px solid var(--ink); border-radius: var(--radius); cursor: pointer; background: #fff; text-align: center; font-size: 0.85rem; line-height: 1.2; font-weight: 600; }
   .wk-fopt input { position: absolute; opacity: 0; pointer-events: none; }
   .wk-fopt:has(input:checked) { background: #F7D55C; box-shadow: 0 0 0 2px var(--ink); }
@@ -696,6 +737,36 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-ffb__text:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .wk-ffb__foot { display: grid; gap: 10px; justify-items: start; }
   .wk-ffb .wk-fb__error { color: #9b1c1c; }
+  /* dot scale in the facilitator form (light card) */
+  .wk-ffb__legend { display: none; }
+  .wk-ffb__dotrow { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid #e4e0da; }
+  .wk-ffb__dots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+  .wk-fdot { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 4px 1px; cursor: pointer; text-align: center; }
+  .wk-fdot input { position: absolute; opacity: 0; pointer-events: none; }
+  .wk-fdot__mark { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; transition: background 0.12s ease, transform 0.12s ease; }
+  .wk-fdot:hover .wk-fdot__mark { background: #f3ecf0; }
+  .wk-fdot:has(input:checked) .wk-fdot__mark { background: #F7D55C; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); transform: scale(0.9); }
+  .wk-fdot:has(input:focus-visible) .wk-fdot__mark { outline: 3px solid var(--accent); outline-offset: 4px; }
+  .wk-fdot__label { font-size: 0.68rem; line-height: 1.2; color: #555; }
+  .wk-fdot--no .wk-fdot__mark { border-style: dashed; border-color: #777; }
+  @media (min-width: 700px) {
+    .wk-ffb__legend, .wk-ffb__dotrow { grid-template-columns: minmax(0, 1fr) 440px; align-items: center; column-gap: 16px; }
+    .wk-ffb__legend { display: grid; padding-bottom: 2px; }
+    .wk-ffb__legend > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 0.72rem; line-height: 1.2; color: #555; }
+    .wk-ffb__dotrow .wk-fdot__label, .wk-ffb__dots:not(.wk-ffb__dots--ob) .wk-fdot__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .wk-ffb__dots--ob { max-width: 520px; }
+  }
+  .wk-ffb__row--ypn { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 460px; }
+  .wk-ffb__row--wrap { display: flex; flex-wrap: wrap; }
+  .wk-ffb__row--wrap .wk-fopt { padding: 6px 14px; }
+  .wk-ffb__addnote { justify-self: start; padding: 2px 2px; font-size: 0.88rem; }
+  .wk-ffb__sec--ob { border-top: 2px solid var(--ink); padding-top: 18px; }
+  .wk-ob-dialog { border: 2px solid var(--ink); border-radius: var(--radius); padding: 22px 22px 18px; max-width: min(440px, calc(100vw - 32px)); background: #fff; color: var(--ink); }
+  .wk-ob-dialog::backdrop { background: rgba(56, 47, 61, 0.55); }
+  .wk-ob-dialog h3 { font-family: var(--font-display); font-size: 1.35rem; margin: 0 0 6px; }
+  .wk-ob-dialog p { margin: 0 0 14px; }
+  .wk-ob-dialog__btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .wk-ob-dialog__note { margin: 12px 0 0; font-size: 0.85rem; }
   .wk-ffb__thanks { text-align: center; padding: 12px 0 4px; }
   .wk-ffb__thanks h3 { font-family: var(--font-display); font-size: 1.5rem; margin: 0 0 4px; }
 
@@ -1047,7 +1118,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   function ffbValues(): Record<string, string> {
     const out: Record<string, string> = {};
     ffbForm.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((el) => {
-      if (el.type === "radio") { if ((el as HTMLInputElement).checked) out[el.name] = el.value; }
+      if (el.type === "radio" || el.type === "checkbox") { if ((el as HTMLInputElement).checked) out[el.name] = el.value; }
       else if (el.value.trim()) out[el.name] = el.value.trim();
     });
     return out;
@@ -1059,35 +1130,110 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       const v = saved[el.name];
       if (v === undefined) return;
       if (el.type === "radio") (el as HTMLInputElement).checked = el.value === v;
+      else if (el.type === "checkbox") (el as HTMLInputElement).checked = true;
       else el.value = v;
     });
   }
+  // Checkboxes are only saved when ticked, so un-ticked ones must be cleared before restoring.
+  const ffbRestoreAll = () => { ffbForm.reset(); ffbRestore(); };
+
+  // "Add a note" links, the Other box and the guest-facilitator section follow what is in the form.
+  const obSec = document.querySelector<HTMLElement>("[data-wk-ob-sec]")!;
+  const obOpenBtn = $("[data-wk-ob-open]");
+  const obHint = $("[data-wk-ob-hint]");
+  const obDialog = document.querySelector<HTMLDialogElement>("[data-wk-ob-dialog]")!;
+  const obYesKey = () => `wk-ob-yes-${currentWorkshop?.code ?? ""}`;
+  const OB_NEVER = "wk-ob-never";
+  const OB_LATER = "wk-ob-later";
+  const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const ssGet = (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+  function ffbSyncUi() {
+    ffbForm.querySelectorAll<HTMLButtonElement>("[data-wk-note-toggle]").forEach((btn) => {
+      const input = ffbForm.querySelector<HTMLInputElement>(`[name="${btn.dataset.wkNoteToggle}"]`)!;
+      const show = !!input.value.trim();
+      if (show) { input.hidden = false; btn.hidden = true; btn.setAttribute("aria-expanded", "true"); }
+      else if (input.hidden) { btn.hidden = false; btn.setAttribute("aria-expanded", "false"); }
+    });
+    const other = ffbForm.querySelector<HTMLInputElement>('[name="ob-helped-other"]')!;
+    ffbForm.querySelector<HTMLInputElement>("[data-wk-ob-other]")!.hidden = !other.checked;
+    const hasOb = Object.keys(ffbValues()).some((k) => k.startsWith("ob-"));
+    const wanted = lsGet(obYesKey()) === "1" || hasOb;
+    obSec.hidden = !wanted;
+    obHint.hidden = !wanted;
+    obOpenBtn.hidden = wanted;
+  }
+  ffbForm.querySelectorAll<HTMLButtonElement>("[data-wk-note-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = ffbForm.querySelector<HTMLInputElement>(`[name="${btn.dataset.wkNoteToggle}"]`)!;
+      input.hidden = false;
+      btn.hidden = true;
+      btn.setAttribute("aria-expanded", "true");
+      input.focus();
+    });
+  });
+  obOpenBtn.addEventListener("click", () => {
+    try { localStorage.setItem(obYesKey(), "1"); } catch { /* fine */ }
+    ffbSyncUi();
+    obSec.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  // The pop-up: asked once when the feedback form is first opened (not when the Facilitator tab opens, so it
+  // never interrupts the live session). "Not now" and Esc ask again next session; "don't ask again" is permanent.
+  function maybeAskOnboarding() {
+    if (!isFacilitator || ffbForm.hidden || !currentWorkshop) return;
+    if (lsGet(OB_NEVER) === "1" || ssGet(OB_LATER) === "1" || lsGet(obYesKey()) === "1") return;
+    try { sessionStorage.setItem(OB_LATER, "1"); } catch { /* fine */ }
+    if (typeof obDialog.showModal === "function" && !obDialog.open) obDialog.showModal();
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-wk-ob-choice]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const choice = btn.dataset.wkObChoice;
+      try {
+        if (choice === "yes") localStorage.setItem(obYesKey(), "1");
+        if (choice === "never") localStorage.setItem(OB_NEVER, "1");
+      } catch { /* fine */ }
+      obDialog.close();
+      ffbSyncUi();
+    });
+  });
+  ($("[data-wk-ffb]") as HTMLDetailsElement).addEventListener("toggle", (e) => {
+    if ((e.currentTarget as HTMLDetailsElement).open) maybeAskOnboarding();
+  });
   function ffbShow() {
     let sent = false;
     try { sent = localStorage.getItem(ffbSentKey()) === "sent"; } catch { /* fine */ }
     ffbForm.hidden = sent;
     ffbThanks.hidden = !sent;
-    if (!sent) ffbRestore();
+    if (!sent) ffbRestoreAll();
+    ffbSyncUi();
   }
   const ffbSave = () => { try { localStorage.setItem(ffbDraftKey(), JSON.stringify(ffbValues())); } catch { /* ignore */ } };
   ffbForm.addEventListener("input", ffbSave);
-  ffbForm.addEventListener("change", ffbSave);
+  ffbForm.addEventListener("change", () => { ffbSave(); ffbSyncUi(); });
 
   ffbForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     ffbMessage("");
     if (!currentWorkshop || !isFacilitator || !facilitatorKey) return;
     const v = ffbValues();
-    if (!Object.keys(v).length) { ffbMessage("Answer at least one question before sending."); return; }
+    if (!Object.keys(v).filter((k) => obSec.hidden ? !k.startsWith("ob-") : true).length) { ffbMessage("Answer at least one question before sending."); return; }
     const pick = (prefix: string, keys: string[]) => Object.fromEntries(keys.filter((k) => v[`${prefix}-${k}`]).map((k) => [k, v[`${prefix}-${k}`]]));
+    const guest = !obSec.hidden;
+    const helped = ["guide", "slides", "kit", "practice", "briefing", "other"].filter((k) => v[`ob-helped-${k}`]);
     const answers = {
       outcomes: pick("a", ["reuse", "connections", "spatial", "exploration", "reversibility", "teamwork"]),
-      delivery: pick("b", ["engaging", "assistance"]),
-      checks: Object.fromEntries(["instructions", "tiles", "balance", "time"]
+      delivery: pick("b", ["engaging", "assistance", "adaptation"]),
+      checks: Object.fromEntries(["instructions", "tiles", "balance", "pacing", "collaboration"]
         .filter((k) => v[`k-${k}`] || v[`k-${k}-note`])
         .map((k) => [k, { choice: v[`k-${k}`], note: v[`k-${k}-note`] }])),
       open: pick("o", ["created", "challenges", "change", "unexpected"]),
-      obs: pick("x", ["independent", "beyond", "reused", "difficulty", "successful"]),
+      onboarding: guest ? {
+        prepared: v["ob-prepared"],
+        helped,
+        helpedOther: helped.includes("other") ? v["ob-helpedOther"] : undefined,
+        missing: v["ob-missing"],
+        more: v["ob-more"],
+        contact: v["ob-contact"],
+      } : {},
     };
     ffbSubmit.disabled = true;
     ffbSubmit.textContent = "Sending…";
@@ -1118,6 +1264,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     try { localStorage.removeItem(ffbSentKey()); localStorage.removeItem(ffbDraftKey()); } catch { /* ignore */ }
     ffbForm.reset();
     ffbSubmissionId = newSubmissionId();
+    ffbForm.querySelectorAll<HTMLInputElement>(".wk-ffb__note").forEach((i) => { i.hidden = true; });
     ffbShow();
   });
 

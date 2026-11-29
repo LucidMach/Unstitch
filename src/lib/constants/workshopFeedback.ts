@@ -1,7 +1,7 @@
 // src/lib/constants/workshopFeedback.ts
 //
 // The questions in the three feedback forms of the workshop hub: students (on the
-// participant page), teachers (/workshop/teacher) and the facilitator (a section at the
+// participant page), teachers (/workshop/teacher), school staff and the facilitator (a section at the
 // bottom of the Facilitator tab). The pages, the API checks and Admin > Workshops all read
 // from this one file, so a wording change here reaches all of them.
 //
@@ -246,27 +246,32 @@ export const schoolQuestions: SchoolQuestion[] = schoolForm.sections.flatMap((s)
 
 // --------------------------------------------------------------- facilitator
 
-/** A to-do list for the person running the workshop: what they saw, and what to fix. */
+/** Four dots plus "Not observed". Short statements, like the student form. */
 export const facilitatorScale: Choice[] = [
-  { v: "1", label: "1 · Not demonstrated" },
-  { v: "2", label: "2 · Demonstrated with guidance" },
-  { v: "3", label: "3 · Demonstrated independently" },
-  { v: "no", label: "N/O · Not observed" },
+  { v: "notyet", label: "Not yet" },
+  { v: "lots", label: "With lots of help" },
+  { v: "some", label: "With some help" },
+  { v: "own", label: "On their own" },
+  { v: "no", label: "Not observed" },
 ];
 
-export const facilitatorOutcomes = [
-  { key: "reuse", q: "Did students recognise that leftover textiles and materials can be useful resources?", checks: "Material reuse" },
-  { key: "connections", q: "Could students understand and use the modular connections?", checks: "Connection system" },
-  { key: "spatial", q: "Could students translate 2D tiles into 3D structures?", checks: "Spatial reasoning" },
-  { key: "exploration", q: "Could students experiment with different geometries, patterns or structural configurations?", checks: "Design exploration" },
-  { key: "reversibility", q: "Could students disassemble, adapt or reuse their creations?", checks: "Reversibility and adaptability" },
-  { key: "teamwork", q: "Did students collaborate, share ideas and contribute to a shared structure?", checks: "Teamwork" },
-] as const;
+/** Answers sent before the 29 Nov refinement used these values. Admin still shows them. */
+export const facilitatorScaleLegacy: Choice[] = [
+  { v: "1", label: "Not demonstrated (old form)" },
+  { v: "2", label: "Demonstrated with guidance (old form)" },
+  { v: "3", label: "Demonstrated independently (old form)" },
+];
 
-/** Questions 7 and 8 are open; 9 to 12 are a quick yes / partly / no with room for a note. */
-export const facilitatorDeliveryOpen = [
-  { key: "engaging", q: "Which activity generated the most engagement?" },
-  { key: "assistance", q: "At what point did students need the most assistance?" },
+/** What Admin uses to read a stored outcome: new values first, then the old ones. */
+export const facilitatorScaleAll: Choice[] = [...facilitatorScale, ...facilitatorScaleLegacy];
+
+export const facilitatorOutcomes = [
+  { key: "reuse", q: "Saw leftover materials as useful resources.", checks: "Material reuse" },
+  { key: "connections", q: "Understood and used the modular connections.", checks: "Connection system" },
+  { key: "spatial", q: "Turned 2D tiles into 3D structures.", checks: "Spatial reasoning" },
+  { key: "exploration", q: "Tested different shapes, patterns, and structures.", checks: "Design exploration" },
+  { key: "reversibility", q: "Took apart, adapted, or reused their creations.", checks: "Reversibility and adaptability" },
+  { key: "teamwork", q: "Shared ideas and built together.", checks: "Teamwork" },
 ] as const;
 
 export const facilitatorYesPartlyNo: Choice[] = [
@@ -275,11 +280,25 @@ export const facilitatorYesPartlyNo: Choice[] = [
   { v: "no", label: "No" },
 ];
 
+/** Yes / Partly / No, each with an "Add a note" link. `notePrompt` is the placeholder for the note. */
 export const facilitatorDeliveryChecks = [
-  { key: "instructions", q: "Were the instructions and demonstrations clear enough for students to work independently?" },
-  { key: "tiles", q: "Were the tiles and connections easy for students to manipulate?" },
-  { key: "balance", q: "Were the physical and digital activities appropriately balanced?" },
-  { key: "time", q: "Was the allocated time sufficient for students to plan, build, reflect and disassemble?" },
+  { key: "instructions", q: "Instructions and demos were clear enough for students to work independently.", notePrompt: "What was unclear?" },
+  { key: "tiles", q: "Tiles and connections were easy for students to handle.", notePrompt: "What was fiddly?" },
+  { key: "balance", q: "Physical and digital activities felt well-balanced.", notePrompt: "What would you shift?" },
+  { key: "pacing", q: "The session pacing and energy flowed well from start to finish.", notePrompt: "Where did it drag, rush, or need adjusting?" },
+  { key: "collaboration", q: "Students collaborated well, with balanced participation across groups.", notePrompt: "Which groups or moments stood out?" },
+] as const;
+
+/** Shown in Admin for answers sent before the pacing question replaced "enough time". */
+export const facilitatorLegacyChecks = [
+  { key: "time", q: "Was the allocated time sufficient for students to plan, build, reflect and disassemble? (old form)" },
+] as const;
+
+/** Short open questions. */
+export const facilitatorDeliveryOpen = [
+  { key: "engaging", q: "Which activity or moment sparked the most student engagement?" },
+  { key: "assistance", q: "Where did students get stuck or need the most help?" },
+  { key: "adaptation", q: "Did you skip, rush, or change any part of the run sheet? If so, why?" },
 ] as const;
 
 export const facilitatorOpen = [
@@ -289,21 +308,56 @@ export const facilitatorOpen = [
   { key: "unexpected", q: "Did you observe any learning or behaviours that weren't anticipated in the original learning outcomes?" },
 ] as const;
 
-/** The quick observations table. `kind` says how it is answered. */
-export const facilitatorObservations = [
-  { key: "independent", label: "Students who independently assembled structures", kind: "ypn" },
-  { key: "beyond", label: "Students who experimented beyond demonstrated examples", kind: "ypn", note: "Did students begin experimenting with possibilities beyond the examples demonstrated to them?" },
-  { key: "reused", label: "Students who successfully disassembled and reused tiles", kind: "ypn" },
-  { key: "difficulty", label: "Most common technical difficulty", kind: "text" },
-  { key: "successful", label: "Most successful activity", kind: "text" },
-] as const;
-
 export const facilitatorSections = {
-  a: "A. Learning outcomes assessment",
-  b: "B. Workshop delivery and usability",
-  bHint: "These questions help identify operational improvements.",
-  c: "C. Open-ended reflection",
-  obs: "Quick observations",
+  a: "What students showed",
+  aHint: "How did students show each of these today?",
+  b: "How the workshop ran",
+  bHint: "Quick checks that help us improve how it runs.",
+  c: "Short questions",
+  d: "Reflection",
+  onboarding: "Your onboarding",
+  onboardingHint: "For guest and casual facilitators. About 2 minutes, and optional.",
+} as const;
+
+/**
+ * Onboarding questions for guest / external / casual facilitators. The hub asks first (a pop-up the first
+ * time the feedback form is opened) and only then shows these. Stored as `answers.onboarding`.
+ */
+export const facilitatorOnboarding = {
+  popup: {
+    title: "Are you a guest facilitator?",
+    body: "We'd love quick feedback on your onboarding (takes ~2 mins).",
+    yes: "Yes, I'll share",
+    later: "Not now",
+    never: "No, don't ask again",
+    laterNote: "We'll ask again next session.",
+  },
+  prepared: {
+    label: "How prepared did you feel to run the workshop?",
+    choices: [
+      { v: "not", label: "Not at all" },
+      { v: "little", label: "A little" },
+      { v: "mostly", label: "Mostly" },
+      { v: "well", label: "Well prepared" },
+      { v: "very", label: "Very confident" },
+    ] as Choice[],
+  },
+  helped: {
+    label: "Which onboarding resources helped most?",
+    hint: "Select all that apply.",
+    choices: [
+      { v: "guide", label: "Facilitator guide" },
+      { v: "slides", label: "Slides and speaker notes" },
+      { v: "kit", label: "Kit walkthrough" },
+      { v: "practice", label: "Practice run" },
+      { v: "briefing", label: "Briefing call" },
+      { v: "other", label: "Other" },
+    ] as Choice[],
+    otherPlaceholder: "Which one?",
+  },
+  missing: { label: "What was missing, unclear, or worth changing in the onboarding?" },
+  more: { label: "Anything else you'd like to share?", hint: "Optional" },
+  contact: { label: "Your name or email", hint: "Optional. Leave blank to stay anonymous." },
 } as const;
 
 // ------------------------------------------------------------------- helpers

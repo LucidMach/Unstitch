@@ -20,7 +20,7 @@
 //   kind "teacher" (sent with the student `code`, or with the facilitator `key` from the Teacher feedback tab):
 //     { code | key, submissionId, engagement, observed[], appropriate, valuable?, improve?, recommend }
 //   kind "facilitator" (sent with the facilitator `key`, so students cannot send it):
-//     { key, submissionId, answers: { outcomes, delivery, checks, open, obs } }
+//     { key, submissionId, answers: { outcomes, delivery, checks, open, onboarding } }
 //   kind "school" (sent with `code`; the teacher liaison and other school staff):
 //     { code, submissionId, answers: { q1 ... q15, q3_other } }   see schoolForm in workshopFeedback.ts
 //   kind "notes" (sent with the facilitator `key`): { key, slide, notes }
@@ -45,13 +45,14 @@ import {
   schoolQuestions,
   studentStatements,
   teacherForm,
-  facilitatorScale,
+  facilitatorScaleAll,
   facilitatorOutcomes,
   facilitatorDeliveryOpen,
   facilitatorDeliveryChecks,
+  facilitatorLegacyChecks,
   facilitatorYesPartlyNo,
   facilitatorOpen,
-  facilitatorObservations,
+  facilitatorOnboarding,
 } from '../lib/constants/workshopFeedback.js';
 
 const clean = (max: number) =>
@@ -107,12 +108,22 @@ const oneOf = (choices: readonly { v: string }[]) => z.enum(values(choices)).opt
 const shape = <T extends readonly { key: string }[]>(items: T, make: (item: T[number]) => z.ZodTypeAny) =>
   z.object(Object.fromEntries(items.map((i) => [i.key, make(i).optional()])) as Record<string, z.ZodTypeAny>).default({});
 
+// Outcomes accept the old 1/2/3 values and checks accept the old `time` key, so a hub page that was
+// open before the refinement can still send. The removed quick observations (`obs`) are simply dropped.
 const FacilitatorAnswers = z.object({
-  outcomes: shape(facilitatorOutcomes, () => oneOf(facilitatorScale)),
+  outcomes: shape(facilitatorOutcomes, () => oneOf(facilitatorScaleAll)),
   delivery: shape(facilitatorDeliveryOpen, () => text(1000)),
-  checks: shape(facilitatorDeliveryChecks, () => z.object({ choice: oneOf(facilitatorYesPartlyNo), note: text(1000) })),
+  checks: shape([...facilitatorDeliveryChecks, ...facilitatorLegacyChecks], () => z.object({ choice: oneOf(facilitatorYesPartlyNo), note: text(1000) })),
   open: shape(facilitatorOpen, () => text(1500)),
-  obs: shape(facilitatorObservations, (o) => (o.kind === 'text' ? text(300) : oneOf(facilitatorYesPartlyNo))),
+  // Guest facilitators only; the hub shows these after a pop-up.
+  onboarding: z.object({
+    prepared: oneOf(facilitatorOnboarding.prepared.choices),
+    helped: z.array(z.enum(values(facilitatorOnboarding.helped.choices))).max(10).optional(),
+    helpedOther: text(200),
+    missing: text(2000),
+    more: text(2000),
+    contact: text(200),
+  }).default({}),
 });
 
 const NotesSchema = z.object({

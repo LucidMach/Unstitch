@@ -2709,8 +2709,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
 <script>
   import { loadQrCodeModule, resetQrCodeModule } from "../../lib/qrCodeLoader";
   import {
-    studentScale, studentStatements, teacherForm, schoolForm, schoolQuestions, facilitatorScale, facilitatorOutcomes, facilitatorDeliveryOpen,
-    facilitatorDeliveryChecks, facilitatorYesPartlyNo, facilitatorOpen, facilitatorObservations,
+    studentScale, studentStatements, teacherForm, schoolForm, schoolQuestions, facilitatorScaleAll, facilitatorOutcomes, facilitatorDeliveryOpen,
+    facilitatorDeliveryChecks, facilitatorLegacyChecks, facilitatorYesPartlyNo, facilitatorOpen, facilitatorOnboarding,
     facilitatorSections, labelFor,
   } from "../../lib/constants/workshopFeedback";
 
@@ -3116,24 +3116,44 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (!facilitatorCache.length) {
       wkEl("wk-facilitator-list").innerHTML = `<p class="admin-muted">No facilitator notes yet. They are sent from the bottom of the Facilitator tab.</p>`;
     } else {
-      wkEl("wk-facilitator-list").innerHTML = facilitatorCache.map((x, n) => {
+      // Guest facilitators' onboarding answers, tallied across every submission.
+      const ob = facilitatorCache.map((x) => x.answers?.onboarding || {}).filter((o) => Object.keys(o).length);
+      const obSummary = ob.length ? (() => {
+        const counts = (list: string[]) => list.reduce<Record<string, number>>((m, v) => { m[v] = (m[v] || 0) + 1; return m; }, {});
+        const prepared = counts(ob.map((o: any) => o.prepared).filter(Boolean));
+        const helped = counts(ob.flatMap((o: any) => (Array.isArray(o.helped) ? o.helped : [])));
+        return `<div style="margin: 0 0 10px; padding: 8px 10px; background: #f6f2f5; border-radius: 6px;">
+          <strong>Onboarding feedback (${ob.length} guest facilitator${ob.length === 1 ? "" : "s"})</strong>
+          <p style="margin: 6px 0 4px;"><span class="admin-muted">${esc(facilitatorOnboarding.prepared.label)}</span><br>${facilitatorOnboarding.prepared.choices.map((c) => `${esc(c.label)}: <strong>${prepared[c.v] || 0}</strong>`).join(" · ")}</p>
+          <p style="margin: 0 0 4px;"><span class="admin-muted">${esc(facilitatorOnboarding.helped.label)}</span><br>${facilitatorOnboarding.helped.choices.map((c) => `${esc(c.label)}: <strong>${helped[c.v] || 0}</strong>`).join(" · ")}</p>
+        </div>`;
+      })() : "";
+      wkEl("wk-facilitator-list").innerHTML = obSummary + facilitatorCache.map((x, n) => {
         const a = x.answers || {};
         const line = (q: string, v: unknown) => (v ? `<p style="margin: 0 0 4px;"><span class="admin-muted">${esc(q)}</span><br>${esc(v)}</p>` : "");
-        const outcomes = facilitatorOutcomes.map((o) => (a.outcomes?.[o.key] ? line(`${o.checks}: ${o.q}`, labelFor(facilitatorScale, a.outcomes[o.key])) : "")).join("");
-        const delivery = facilitatorDeliveryOpen.map((q) => line(q.q, a.delivery?.[q.key])).join("")
-          + facilitatorDeliveryChecks.map((q) => {
-            const c = a.checks?.[q.key] || {};
-            return c.choice || c.note ? line(q.q, [labelFor(facilitatorYesPartlyNo, c.choice), c.note].filter(Boolean).join(" · ")) : "";
-          }).join("");
+        const outcomes = facilitatorOutcomes.map((o) => (a.outcomes?.[o.key] ? line(`${o.checks}: ${o.q}`, labelFor(facilitatorScaleAll, a.outcomes[o.key])) : "")).join("");
+        const checks = [...facilitatorDeliveryChecks, ...facilitatorLegacyChecks].map((q) => {
+          const c = a.checks?.[q.key] || {};
+          return c.choice || c.note ? line(q.q, [labelFor(facilitatorYesPartlyNo, c.choice), c.note].filter(Boolean).join(" · ")) : "";
+        }).join("");
+        const delivery = facilitatorDeliveryOpen.map((q) => line(q.q, a.delivery?.[q.key])).join("");
         const open = facilitatorOpen.map((q) => line(q.q, a.open?.[q.key])).join("");
-        const obs = facilitatorObservations.map((o) => line(o.label, o.kind === "text" ? a.obs?.[o.key] : labelFor(facilitatorYesPartlyNo, a.obs?.[o.key]))).join("");
+        const o = a.onboarding || {};
+        const helpedList = (Array.isArray(o.helped) ? o.helped : []).map((v: string) => (v === "other" && o.helpedOther ? `Other: ${o.helpedOther}` : labelFor(facilitatorOnboarding.helped.choices, v))).join(", ");
+        const onboarding = line(facilitatorOnboarding.prepared.label, labelFor(facilitatorOnboarding.prepared.choices, o.prepared))
+          + line(facilitatorOnboarding.helped.label, helpedList)
+          + line(facilitatorOnboarding.missing.label, o.missing)
+          + line(facilitatorOnboarding.more.label, o.more)
+          + line(facilitatorOnboarding.contact.label, o.contact);
+        const who = o.contact ? ` · ${esc(o.contact)}` : "";
         return `<details style="border-top: 1px solid #e8e5df; padding: 8px 0;" ${n === 0 ? "open" : ""}>
-          <summary style="cursor: pointer; font-weight: 600;">Facilitator notes · ${esc(new Date(x.createdAt).toLocaleString("en-AU"))}</summary>
+          <summary style="cursor: pointer; font-weight: 600;">Facilitator notes · ${esc(new Date(x.createdAt).toLocaleString("en-AU"))}${who}${onboarding ? ' <span class="admin-muted">(with onboarding)</span>' : ""}</summary>
           <div style="margin-top: 8px;">
             ${outcomes ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.a)}</h5>${outcomes}` : ""}
-            ${delivery ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.b)}</h5>${delivery}` : ""}
-            ${open ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.c)}</h5>${open}` : ""}
-            ${obs ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.obs)}</h5>${obs}` : ""}
+            ${checks ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.b)}</h5>${checks}` : ""}
+            ${delivery ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.c)}</h5>${delivery}` : ""}
+            ${open ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.d)}</h5>${open}` : ""}
+            ${onboarding ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.onboarding)}</h5>${onboarding}` : ""}
           </div></details>`;
       }).join("");
     }
