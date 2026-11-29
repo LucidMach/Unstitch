@@ -242,6 +242,13 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       <!-- ===== FACILITATOR ===== -->
       <section class="wk-panel" role="tabpanel" id="panel-facilitator" aria-labelledby="tab-facilitator" data-wk-panel="facilitator" hidden>
         <div class="wk-wrap wk-wrap--wide">
+          <aside class="wk-ended" data-wk-ended hidden aria-labelledby="wk-ended-h">
+            <div>
+              <h2 id="wk-ended-h">{facilitatorSections.ended.title}</h2>
+              <p>{facilitatorSections.ended.body}</p>
+            </div>
+            <button type="button" class="btn btn-filled" data-wk-ended-open>{facilitatorSections.ended.button}</button>
+          </aside>
           <div class="wk-fgrid">
             <div class="wk-timer" data-wk-timer style="grid-area: timer;">
               <p class="wk-eyebrow" data-wk-phase-count>Phase 1 of {phases.length}</p>
@@ -380,7 +387,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
               </fieldset>
 
               <!-- Guest facilitators only: shown after "Yes, I'll share" in the pop-up (or the link below). -->
-              <fieldset class="wk-ffb__sec wk-ffb__sec--ob" data-wk-ob-sec hidden>
+              <fieldset class="wk-ffb__sec wk-ffb__sec--ob" data-wk-ob-sec data-wk-need-contact={facilitatorOnboarding.future.needContact} hidden>
                 <legend class="wk-h2">{facilitatorSections.onboarding}</legend>
                 <p class="wk-muted">{facilitatorSections.onboardingHint}</p>
                 <div class="wk-ffb__q">
@@ -411,6 +418,14 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
                 <div class="wk-ffb__q">
                   <label class="wk-ffb__qtext" for="ffb-ob-more">{facilitatorOnboarding.more.label} <span class="wk-ffb__checks">{facilitatorOnboarding.more.hint}</span></label>
                   <textarea id="ffb-ob-more" class="wk-ffb__text" name="ob-more" rows="2" maxlength="2000"></textarea>
+                </div>
+                <div class="wk-ffb__q">
+                  <p class="wk-ffb__qtext" id="ffb-ob-future">{facilitatorOnboarding.future.label}</p>
+                  <div class="wk-ffb__row wk-ffb__row--ypn wk-ffb__row--future" role="radiogroup" aria-labelledby="ffb-ob-future">
+                    {facilitatorOnboarding.future.choices.map((c) => (
+                      <label class="wk-fopt"><input type="radio" name="ob-future" value={c.v} /><span>{c.label}</span></label>
+                    ))}
+                  </div>
                 </div>
                 <div class="wk-ffb__q">
                   <label class="wk-ffb__qtext" for="ffb-ob-contact">{facilitatorOnboarding.contact.label} <span class="wk-ffb__checks">{facilitatorOnboarding.contact.hint}</span></label>
@@ -757,7 +772,14 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     .wk-ffb__dots--ob { max-width: 520px; }
   }
   .wk-ffb__row--ypn { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 460px; }
+  .wk-ffb__row--future { max-width: 640px; }
   .wk-ffb__row--wrap { display: flex; flex-wrap: wrap; }
+  .wk-ended { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin: 20px 0 0; padding: 18px 22px; border: 2px solid var(--ink); border-radius: var(--radius); background: #F7D55C; box-shadow: 5px 5px 0 var(--ink); }
+  .wk-ended h2 { font-family: var(--font-display); font-size: clamp(1.25rem, 3.5vw, 1.6rem); margin: 0 0 2px; line-height: 1.15; }
+  .wk-ended p { margin: 0; }
+  .wk-ended .btn-filled { background: var(--ink); color: #fff; }
+  .wk-ffb.is-ended { border-width: 3px; border-color: var(--accent); box-shadow: 5px 5px 0 var(--ink); background: #fffdf3; }
+  .wk-ffb.is-ended .wk-ffb__summary { font-size: 1.35rem; }
   .wk-ffb__row--wrap .wk-fopt { padding: 6px 14px; }
   .wk-ffb__addnote { justify-self: start; padding: 2px 2px; font-size: 0.88rem; }
   .wk-ffb__sec--ob { border-top: 2px solid var(--ink); padding-top: 18px; }
@@ -1195,8 +1217,38 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       ffbSyncUi();
     });
   });
-  ($("[data-wk-ffb]") as HTMLDetailsElement).addEventListener("toggle", (e) => {
-    if ((e.currentTarget as HTMLDetailsElement).open) maybeAskOnboarding();
+  const ffbDetails = $("[data-wk-ffb]") as HTMLDetailsElement;
+  let ffbQuietOpen = false; // opened by the page itself when the workshop ends: don't pop the question over the projector
+  ffbDetails.addEventListener("toggle", () => {
+    if (ffbQuietOpen) { ffbQuietOpen = false; return; }
+    if (ffbDetails.open) maybeAskOnboarding();
+  });
+
+  // After the workshop: a banner at the top of the Facilitator tab, a highlighted form, and the form opens by
+  // itself (once). "Ended" = the countdown ran out on this device today, or the workshop date has passed.
+  const endedBanner = $("[data-wk-ended]");
+  const endedKey = () => `wk-ended-${currentWorkshop?.code ?? ""}`;
+  const todayIso = () => new Date().toLocaleDateString("en-CA");
+  let ffbEndedHandled = false;
+  function workshopEnded(timerFinished: boolean): boolean {
+    if (timerFinished) { try { localStorage.setItem(endedKey(), todayIso()); } catch { /* fine */ } return true; }
+    if (lsGet(endedKey()) === todayIso()) return true;
+    const d = (currentWorkshop?.workshopDate || "").slice(0, 10);
+    return !!d && d < todayIso();
+  }
+  function syncEnded(timerFinished: boolean) {
+    if (!isFacilitator || !currentWorkshop) return;
+    const show = workshopEnded(timerFinished) && !ffbForm.hidden;
+    endedBanner.hidden = !show;
+    ffbDetails.classList.toggle("is-ended", show);
+    if (show && !ffbEndedHandled) {
+      ffbEndedHandled = true;
+      if (!ffbDetails.open) { ffbQuietOpen = true; ffbDetails.open = true; }
+    }
+  }
+  $("[data-wk-ended-open]").addEventListener("click", () => {
+    if (!ffbDetails.open) ffbDetails.open = true; else maybeAskOnboarding();
+    ffbDetails.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   function ffbShow() {
     let sent = false;
@@ -1205,6 +1257,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     ffbThanks.hidden = !sent;
     if (!sent) ffbRestoreAll();
     ffbSyncUi();
+    syncEnded(false);
   }
   const ffbSave = () => { try { localStorage.setItem(ffbDraftKey(), JSON.stringify(ffbValues())); } catch { /* ignore */ } };
   ffbForm.addEventListener("input", ffbSave);
@@ -1218,6 +1271,11 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     if (!Object.keys(v).filter((k) => obSec.hidden ? !k.startsWith("ob-") : true).length) { ffbMessage("Answer at least one question before sending."); return; }
     const pick = (prefix: string, keys: string[]) => Object.fromEntries(keys.filter((k) => v[`${prefix}-${k}`]).map((k) => [k, v[`${prefix}-${k}`]]));
     const guest = !obSec.hidden;
+    if (guest && (v["ob-future"] === "yes" || v["ob-future"] === "maybe") && !v["ob-contact"]) {
+      ffbMessage(obSec.dataset.wkNeedContact || "Add an email or phone number so we can reach you.");
+      ($("#ffb-ob-contact") as HTMLInputElement).focus();
+      return;
+    }
     const helped = ["guide", "slides", "kit", "practice", "briefing", "other"].filter((k) => v[`ob-helped-${k}`]);
     const answers = {
       outcomes: pick("a", ["reuse", "connections", "spatial", "exploration", "reversibility", "teamwork"]),
@@ -1232,6 +1290,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
         helpedOther: helped.includes("other") ? v["ob-helpedOther"] : undefined,
         missing: v["ob-missing"],
         more: v["ob-more"],
+        future: v["ob-future"],
         contact: v["ob-contact"],
       } : {},
     };
@@ -1247,6 +1306,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
         try { localStorage.setItem(ffbSentKey(), "sent"); localStorage.removeItem(ffbDraftKey()); } catch { /* fine */ }
         ffbForm.hidden = true;
         ffbThanks.hidden = false;
+        syncEnded(false);
         ($("[data-wk-ffb-thanks] h3") as HTMLElement).focus();
         return;
       }
@@ -1698,6 +1758,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     if (wantProjector) enterProjectorWindow();
   }
   let deckReady = false;
+  let lastFinished = false;
 
   // ----- drawing everything
   function render() {
@@ -1713,6 +1774,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     clockEl.textContent = fmt(remaining);
     clockEl.classList.toggle("is-low", low);
     clockEl.classList.toggle("is-done", finished);
+    if (finished !== lastFinished) { lastFinished = finished; syncEnded(finished); }
     $("[data-wk-phase-count]").textContent = `Phase ${idx + 1} of ${phases.length}`;
     $("[data-wk-phase-title]").textContent = p.title;
     ($("[data-wk-total-bar]") as HTMLElement).style.width = `${pct}%`;

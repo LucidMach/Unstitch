@@ -3122,10 +3122,13 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
         const counts = (list: string[]) => list.reduce<Record<string, number>>((m, v) => { m[v] = (m[v] || 0) + 1; return m; }, {});
         const prepared = counts(ob.map((o: any) => o.prepared).filter(Boolean));
         const helped = counts(ob.flatMap((o: any) => (Array.isArray(o.helped) ? o.helped : [])));
+        const future = counts(ob.map((o: any) => o.future).filter(Boolean));
+        const openToFuture = ob.filter((o: any) => o.future === "yes" || o.future === "maybe");
         return `<div style="margin: 0 0 10px; padding: 8px 10px; background: #f6f2f5; border-radius: 6px;">
           <strong>Onboarding feedback (${ob.length} guest facilitator${ob.length === 1 ? "" : "s"})</strong>
           <p style="margin: 6px 0 4px;"><span class="admin-muted">${esc(facilitatorOnboarding.prepared.label)}</span><br>${facilitatorOnboarding.prepared.choices.map((c) => `${esc(c.label)}: <strong>${prepared[c.v] || 0}</strong>`).join(" · ")}</p>
           <p style="margin: 0 0 4px;"><span class="admin-muted">${esc(facilitatorOnboarding.helped.label)}</span><br>${facilitatorOnboarding.helped.choices.map((c) => `${esc(c.label)}: <strong>${helped[c.v] || 0}</strong>`).join(" · ")}</p>
+          <p style="margin: 0 0 4px;"><span class="admin-muted">${esc(facilitatorOnboarding.future.label)}</span><br>${facilitatorOnboarding.future.choices.map((c) => `${esc(c.label)}: <strong>${future[c.v] || 0}</strong>`).join(" · ")}${openToFuture.length ? `<br>Contact: ${openToFuture.map((o: any) => `<strong>${esc(o.contact || "no details given")}</strong> (${esc(labelFor(facilitatorOnboarding.future.choices, o.future))})`).join("; ")}` : ""}</p>
         </div>`;
       })() : "";
       wkEl("wk-facilitator-list").innerHTML = obSummary + facilitatorCache.map((x, n) => {
@@ -3144,6 +3147,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           + line(facilitatorOnboarding.helped.label, helpedList)
           + line(facilitatorOnboarding.missing.label, o.missing)
           + line(facilitatorOnboarding.more.label, o.more)
+          + line(facilitatorOnboarding.future.label, labelFor(facilitatorOnboarding.future.choices, o.future))
           + line(facilitatorOnboarding.contact.label, o.contact);
         const who = o.contact ? ` · ${esc(o.contact)}` : "";
         return `<details style="border-top: 1px solid #e8e5df; padding: 8px 0;" ${n === 0 ? "open" : ""}>

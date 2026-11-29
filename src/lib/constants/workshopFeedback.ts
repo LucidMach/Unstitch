@@ -317,6 +317,11 @@ export const facilitatorSections = {
   d: "Reflection",
   onboarding: "Your onboarding",
   onboardingHint: "For guest and casual facilitators. About 2 minutes, and optional.",
+  ended: {
+    title: "That's a wrap! Share your reflection",
+    body: "About 3 minutes while it's fresh. Your notes go to Unstitch, not to students.",
+    button: "Start my reflection",
+  },
 } as const;
 
 /**
@@ -357,7 +362,16 @@ export const facilitatorOnboarding = {
   },
   missing: { label: "What was missing, unclear, or worth changing in the onboarding?" },
   more: { label: "Anything else you'd like to share?", hint: "Optional" },
-  contact: { label: "Your name or email", hint: "Optional. Leave blank to stay anonymous." },
+  future: {
+    label: "Would you like us to contact you about facilitating future workshops?",
+    choices: [
+      { v: "yes", label: "Yes, please" },
+      { v: "maybe", label: "Maybe, keep me in mind" },
+      { v: "no", label: "Not right now" },
+    ] as Choice[],
+    needContact: "Add an email or phone number above so we can reach you, or choose \"Not right now\".",
+  },
+  contact: { label: "Your name and contact details", hint: "Optional. Add an email or phone number if you'd like to hear about future workshops." },
 } as const;
 
 // ------------------------------------------------------------------- helpers

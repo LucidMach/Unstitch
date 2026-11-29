@@ -507,13 +507,13 @@ describe('POST /api/workshop (facilitator feedback)', () => {
       ...FACILITATOR,
       answers: {
         outcomes: { spatial: 'some' },
-        onboarding: { prepared: 'mostly', helped: ['guide', 'practice', 'guide', 'other'], helpedOther: ' Phone call ', missing: '  A kit photo  ', more: '   ', contact: 'sam@example.com', extra: 'x' },
+        onboarding: { prepared: 'mostly', helped: ['guide', 'practice', 'guide', 'other'], helpedOther: ' Phone call ', missing: '  A kit photo  ', more: '   ', future: 'yes', contact: 'sam@example.com', extra: 'x' },
       },
     }), res);
     expect(res.statusCode).toBe(200);
     expect(db.workshopFacilitatorFeedback.create.mock.calls[0][0].data.answers).toEqual({
       outcomes: { spatial: 'some' },
-      onboarding: { prepared: 'mostly', helped: ['guide', 'practice', 'other'], helpedOther: 'Phone call', missing: 'A kit photo', contact: 'sam@example.com' },
+      onboarding: { prepared: 'mostly', helped: ['guide', 'practice', 'other'], helpedOther: 'Phone call', missing: 'A kit photo', future: 'yes', contact: 'sam@example.com' },
     });
   });
 
@@ -528,6 +528,9 @@ describe('POST /api/workshop (facilitator feedback)', () => {
     expect(res.statusCode).toBe(400);
     res = createMockRes();
     await handler(post({ ...FACILITATOR, submissionId: 'fac888888-xyz', answers: { onboarding: { prepared: 'super' } } }), res);
+    expect(res.statusCode).toBe(400);
+    res = createMockRes();
+    await handler(post({ ...FACILITATOR, submissionId: 'fac777777-xyz', answers: { onboarding: { future: 'definitely' } } }), res);
     expect(res.statusCode).toBe(400);
     expect(db.workshopFacilitatorFeedback.create).toHaveBeenCalledTimes(1);
   });
