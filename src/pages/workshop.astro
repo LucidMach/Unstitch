@@ -323,8 +323,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           <!-- ===== Facilitator feedback (sent with the facilitator link, so students can't send it) ===== -->
           <details class="wk-ffb" id="wk-ffb" data-wk-ffb>
             <summary class="wk-ffb__summary">After the workshop: your feedback <span>about 3 minutes</span></summary>
-            <p class="wk-muted">Only you see this tab. Your answers go to Unstitch with the school's other feedback and are not shown to students. What you type is kept on this device until you send it.</p>
-            <p class="wk-muted" data-wk-ob-hint hidden>Your onboarding questions are at the end of the form.</p>
+            <p class="wk-muted">Thank you for facilitating with Unstitch! Your feedback helps us improve our collaborative learning experiences.</p>
+            <p class="wk-muted" data-wk-ob-hint hidden></p>
             <form class="wk-ffb__form" data-wk-ffb-form novalidate>
               <fieldset class="wk-ffb__sec">
                 <legend class="wk-h2">{facilitatorSections.a}</legend>
@@ -387,8 +387,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
               </fieldset>
 
               <!-- Guest facilitators only: shown after "Yes, I'll share" in the pop-up (or the link below). -->
-              <fieldset class="wk-ffb__sec wk-ffb__sec--ob" data-wk-ob-sec data-wk-need-contact={facilitatorOnboarding.future.needContact} hidden>
-                <legend class="wk-h2">{facilitatorSections.onboarding}</legend>
+              <div class="wk-ffb__sec wk-ffb__sec--ob" role="group" aria-labelledby="ffb-ob-h" data-wk-ob-sec data-wk-need-contact={facilitatorOnboarding.future.needContact} hidden>
+                <h3 class="wk-h2" id="ffb-ob-h">{facilitatorSections.onboarding}</h3>
                 <p class="wk-muted">{facilitatorSections.onboardingHint}</p>
                 <div class="wk-ffb__q">
                   <p class="wk-ffb__qtext" id="ffb-ob-prepared">{facilitatorOnboarding.prepared.label}</p>
@@ -431,7 +431,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
                   <label class="wk-ffb__qtext" for="ffb-ob-contact">{facilitatorOnboarding.contact.label} <span class="wk-ffb__checks">{facilitatorOnboarding.contact.hint}</span></label>
                   <input id="ffb-ob-contact" class="wk-ffb__text" type="text" name="ob-contact" maxlength="200" autocomplete="off" />
                 </div>
-              </fieldset>
+              </div>
 
               <div class="wk-ffb__foot">
                 <p class="wk-fb__error" role="alert" data-wk-ffb-error hidden></p>
@@ -464,7 +464,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
         <div class="wk-wrap wk-tfb">
           <p class="wk-tfb__eyebrow">Teacher feedback</p>
           <h2 class="wk-tfb__title">{teacherForm.title}</h2>
-          <p class="wk-tfb__lead">{teacherForm.intro} Hand this device to the teacher at the end of the workshop.</p>
+          <p class="wk-tfb__lead">{teacherForm.intro} </p>
 
           <form class="wk-tfb__form" data-wk-tfb-form novalidate aria-label={teacherForm.title}>
             <div class="wk-tfb__q" role="group" aria-labelledby="wk-tfb-q1">
@@ -737,10 +737,11 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-ffb__summary::before { content: "+"; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 1rem; line-height: 1; }
   .wk-ffb[open] .wk-ffb__summary::before { content: "\2212"; }
   .wk-ffb__summary span { font-family: var(--font-body); font-weight: 400; font-size: 0.9rem; color: #555; }
-  .wk-ffb__form { display: grid; gap: 22px; }
-  .wk-ffb__sec { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 14px; }
-  .wk-ffb__sec legend { padding: 0; margin: 0 0 4px; }
-  .wk-ffb__q { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid #e4e0da; }
+  .wk-ffb__form { display: grid; gap: 34px; }
+  .wk-ffb__sec { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 20px; }
+  .wk-ffb__sec legend { padding: 0; margin: 0 0 2px; font-size: 1.2rem; }
+  .wk-ffb__sec legend + .wk-muted { margin: 0 0 -6px; }
+  .wk-ffb__q { display: grid; gap: 8px; }
   .wk-ffb__qtext { margin: 0; font-weight: 600; line-height: 1.4; }
   .wk-ffb__checks { display: block; margin-top: 2px; font-weight: 400; font-size: 0.85rem; color: var(--accent-text-on-pale, #6b3f5c); }
   .wk-ffb__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -754,7 +755,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-ffb .wk-fb__error { color: #9b1c1c; }
   /* dot scale in the facilitator form (light card) */
   .wk-ffb__legend { display: none; }
-  .wk-ffb__dotrow { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid #e4e0da; }
+  .wk-ffb__dotrow { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid #efebe6; }
   .wk-ffb__dots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
   .wk-fdot { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 4px 1px; cursor: pointer; text-align: center; }
   .wk-fdot input { position: absolute; opacity: 0; pointer-events: none; }
@@ -774,15 +775,18 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-ffb__row--ypn { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 460px; }
   .wk-ffb__row--future { max-width: 640px; }
   .wk-ffb__row--wrap { display: flex; flex-wrap: wrap; }
-  .wk-ended { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin: 20px 0 0; padding: 18px 22px; border: 2px solid var(--ink); border-radius: var(--radius); background: #F7D55C; box-shadow: 5px 5px 0 var(--ink); }
+  .wk-ended { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin: 20px 0 0; padding: 18px 22px; border: 2px solid var(--ink); border-radius: var(--radius); background: #F7D55C; }
   .wk-ended h2 { font-family: var(--font-display); font-size: clamp(1.25rem, 3.5vw, 1.6rem); margin: 0 0 2px; line-height: 1.15; }
   .wk-ended p { margin: 0; }
   .wk-ended .btn-filled { background: var(--ink); color: #fff; }
-  .wk-ffb.is-ended { border-width: 3px; border-color: var(--accent); box-shadow: 5px 5px 0 var(--ink); background: #fffdf3; }
+  .wk-ffb.is-ended { border-color: var(--accent); background: #fffdf6; }
   .wk-ffb.is-ended .wk-ffb__summary { font-size: 1.35rem; }
   .wk-ffb__row--wrap .wk-fopt { padding: 6px 14px; }
   .wk-ffb__addnote { justify-self: start; padding: 2px 2px; font-size: 0.88rem; }
-  .wk-ffb__sec--ob { border-top: 2px solid var(--ink); padding-top: 18px; }
+  .wk-ffb__sec--ob { background: #f7f1f5; border-radius: var(--radius); padding: 18px 18px 20px; gap: 18px; }
+  .wk-ffb__sec--ob .wk-ffb__text, .wk-ffb__sec--ob .wk-fdot__mark { background: #fff; }
+  .wk-ffb__sec--ob .wk-h2 { font-size: 1.2rem; margin: 0; }
+  .wk-ffb__sec--ob .wk-muted { margin: 0; }
   .wk-ob-dialog { border: 2px solid var(--ink); border-radius: var(--radius); padding: 22px 22px 18px; max-width: min(440px, calc(100vw - 32px)); background: #fff; color: var(--ink); }
   .wk-ob-dialog::backdrop { background: rgba(56, 47, 61, 0.55); }
   .wk-ob-dialog h3 { font-family: var(--font-display); font-size: 1.35rem; margin: 0 0 6px; }

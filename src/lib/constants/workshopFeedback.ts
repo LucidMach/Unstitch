@@ -315,11 +315,11 @@ export const facilitatorSections = {
   bHint: "Quick checks that help us improve how it runs.",
   c: "Short questions",
   d: "Reflection",
-  onboarding: "Your onboarding",
-  onboardingHint: "For guest and casual facilitators. About 2 minutes, and optional.",
+  onboarding: "Your facilitation experience with Unstitch",
+  onboardingHint: "For guest and casual facilitators. (~2 minutes, optional)",
   ended: {
     title: "That's a wrap! Share your reflection",
-    body: "About 3 minutes while it's fresh. Your notes go to Unstitch, not to students.",
+    body: "Takes about 3 minutes, share your thoughts while they are fresh in mind.",
     button: "Start my reflection",
   },
 } as const;
@@ -331,7 +331,7 @@ export const facilitatorSections = {
 export const facilitatorOnboarding = {
   popup: {
     title: "Are you a guest facilitator?",
-    body: "We'd love quick feedback on your onboarding (takes ~2 mins).",
+    body: "We'd love quick feedback on your experience as a facilitator with Unstitch (takes ~2 mins).",
     yes: "Yes, I'll share",
     later: "Not now",
     never: "No, don't ask again",
@@ -360,7 +360,7 @@ export const facilitatorOnboarding = {
     ] as Choice[],
     otherPlaceholder: "Which one?",
   },
-  missing: { label: "What was missing, unclear, or worth changing in the onboarding?" },
+  missing: { label: "What was missing, unclear or worth changing in the onboarding?" },
   more: { label: "Anything else you'd like to share?", hint: "Optional" },
   future: {
     label: "Would you like us to contact you about facilitating future workshops?",
