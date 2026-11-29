@@ -6,7 +6,8 @@
 //   200 -> { role: 'student' | 'facilitator',
 //            workshop: { code, schoolName, workshopDate, teams } }
 //   404 -> unknown code or key
-//   410 -> exists but is switched off or has expired
+//   410 -> exists but is switched off, or (student code only) has expired. The facilitator link never expires;
+//          only switching the workshop off closes it.
 //
 // GET  /api/workshop?code=ABC234&for=school   (the school feedback page: stays open for 21 days after the workshop date)
 // GET  /api/workshop?key=<key>&notes=1   (facilitator only)
@@ -16,10 +17,10 @@
 //   kind "student" (the default; sent with `code`):
 //     { code, submissionId, scores: { reuse, connect, spatial, discover, team },
 //       teamName?, whatWeMade?, interesting?, wouldChange? }
-//   kind "teacher" (sent with `code`):
-//     { code, submissionId, engagement, observed[], appropriate, valuable?, improve?, recommend }
+//   kind "teacher" (sent with the student `code`, or with the facilitator `key` from the Teacher feedback tab):
+//     { code | key, submissionId, engagement, observed[], appropriate, valuable?, improve?, recommend }
 //   kind "facilitator" (sent with the facilitator `key`, so students cannot send it):
-//     { key, submissionId, answers: { outcomes, delivery, checks, open, obs } }
+//     { key, submissionId, answers: { outcomes, delivery, checks, open, onboarding } }
 //   kind "school" (sent with `code`; the teacher liaison and other school staff):
 //     { code, submissionId, answers: { q1 ... q15, q3_other } }   see schoolForm in workshopFeedback.ts
 //   kind "notes" (sent with the facilitator `key`): { key, slide, notes }
@@ -44,13 +45,14 @@ import {
   schoolQuestions,
   studentStatements,
   teacherForm,
-  facilitatorScale,
+  facilitatorScaleAll,
   facilitatorOutcomes,
   facilitatorDeliveryOpen,
   facilitatorDeliveryChecks,
+  facilitatorLegacyChecks,
   facilitatorYesPartlyNo,
   facilitatorOpen,
-  facilitatorObservations,
+  facilitatorOnboarding,
 } from '../lib/constants/workshopFeedback.js';
 
 const clean = (max: number) =>
@@ -87,7 +89,9 @@ const StudentSchema = z.object({
 const values = (choices: readonly { v: string }[]) => choices.map((c) => c.v) as [string, ...string[]];
 
 const TeacherSchema = z.object({
-  code: codeField,
+  // Either the student code (the teacher's own QR link) or the facilitator key (the Teacher feedback tab).
+  code: codeField.optional(),
+  key: keyField.optional(),
   submissionId: submissionField,
   engagement: z.enum(values(teacherForm.engagement.choices), { message: 'Choose one for the first question' }),
   observed: z.array(z.enum(values(teacherForm.observed.choices))).max(10).default([]),
@@ -95,7 +99,7 @@ const TeacherSchema = z.object({
   valuable: clean(1500),
   improve: clean(1500),
   recommend: z.enum(values(teacherForm.recommend.choices), { message: 'Choose one for the last question' }),
-});
+}).refine((v) => !!v.code !== !!v.key, { message: 'Send the workshop code or the facilitator link' });
 
 // The facilitator's answers are stored as one JSON object. Every known key is optional (a section can be
 // skipped); unknown keys are dropped, and text is trimmed and length-limited.
@@ -104,12 +108,22 @@ const oneOf = (choices: readonly { v: string }[]) => z.enum(values(choices)).opt
 const shape = <T extends readonly { key: string }[]>(items: T, make: (item: T[number]) => z.ZodTypeAny) =>
   z.object(Object.fromEntries(items.map((i) => [i.key, make(i).optional()])) as Record<string, z.ZodTypeAny>).default({});
 
+// Outcomes accept the old 1/2/3 values and checks accept the old `time` key, so a hub page that was
+// open before the refinement can still send. The removed quick observations (`obs`) are simply dropped.
 const FacilitatorAnswers = z.object({
-  outcomes: shape(facilitatorOutcomes, () => oneOf(facilitatorScale)),
+  outcomes: shape(facilitatorOutcomes, () => oneOf(facilitatorScaleAll)),
   delivery: shape(facilitatorDeliveryOpen, () => text(1000)),
-  checks: shape(facilitatorDeliveryChecks, () => z.object({ choice: oneOf(facilitatorYesPartlyNo), note: text(1000) })),
+  checks: shape([...facilitatorDeliveryChecks, ...facilitatorLegacyChecks], () => z.object({ choice: oneOf(facilitatorYesPartlyNo), note: text(1000) })),
   open: shape(facilitatorOpen, () => text(1500)),
-  obs: shape(facilitatorObservations, (o) => (o.kind === 'text' ? text(300) : oneOf(facilitatorYesPartlyNo))),
+  // Guest facilitators only; the hub shows these after a pop-up.
+  onboarding: z.object({
+    prepared: oneOf(facilitatorOnboarding.prepared.choices),
+    helped: z.array(z.enum(values(facilitatorOnboarding.helped.choices))).max(10).optional(),
+    helpedOther: text(200),
+    missing: text(2000),
+    more: text(2000),
+    contact: text(200),
+  }).default({}),
 });
 
 const NotesSchema = z.object({
@@ -179,6 +193,11 @@ function prune(v: any): any {
   return v ?? undefined;
 }
 
+// The facilitator link never expires: it only stops working when the workshop is switched off (active = false).
+function isLiveForFacilitator(row: { active: boolean }): boolean {
+  return row.active;
+}
+
 function isLive(row: { active: boolean; expiresAt: Date | null }): boolean {
   return row.active && !(row.expiresAt && row.expiresAt.getTime() < Date.now());
 }
@@ -232,12 +251,14 @@ export default async function handler(req: any, res: any): Promise<any> {
     const data = parsed.data as any;
     try {
       const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true } as const;
-      const workshop =
-        kind === 'facilitator' || kind === 'notes'
-          ? await prisma.workshop.findFirst({ where: { facilitatorKey: { equals: data.key, mode: 'insensitive' } }, select })
-          : await prisma.workshop.findUnique({ where: { code: data.code }, select });
-      if (!workshop) return sendJson(res, 404, { error: kind === 'facilitator' || kind === 'notes' ? 'Facilitator link not found' : 'Code not found' });
-      if (!(kind === 'school' ? isLiveForSchool(workshop) : isLive(workshop))) return sendJson(res, 410, { error: 'This workshop code has expired' });
+      // The facilitator link (and anything sent with it) never expires; codes follow their own windows.
+      const byKey = kind === 'facilitator' || kind === 'notes' || (kind === 'teacher' && !!data.key);
+      const workshop = byKey
+        ? await prisma.workshop.findFirst({ where: { facilitatorKey: { equals: data.key, mode: 'insensitive' } }, select })
+        : await prisma.workshop.findUnique({ where: { code: data.code }, select });
+      if (!workshop) return sendJson(res, 404, { error: byKey ? 'Facilitator link not found' : 'Code not found' });
+      const open = byKey ? isLiveForFacilitator(workshop) : kind === 'school' ? isLiveForSchool(workshop) : isLive(workshop);
+      if (!open) return sendJson(res, 410, { error: byKey ? 'This workshop has been switched off' : 'This workshop code has expired' });
 
       if (kind === 'notes') {
         const text = (data.notes ?? '').trim();
@@ -340,7 +361,7 @@ export default async function handler(req: any, res: any): Promise<any> {
         select: { active: true, expiresAt: true },
       });
       if (!row) return sendJson(res, 404, { error: 'Facilitator link not found' });
-      if (!isLive(row)) return sendJson(res, 410, { error: 'This workshop code has expired' });
+      if (!isLiveForFacilitator(row)) return sendJson(res, 410, { error: 'This workshop has been switched off' });
       const rows = await prisma.workshopSlideNote.findMany({ select: { slide: true, notes: true } });
       res.setHeader('Cache-Control', 'no-store');
       return sendJson(res, 200, { notes: Object.fromEntries(rows.map((r: { slide: number; notes: string }) => [String(r.slide), r.notes])) });
@@ -357,7 +378,9 @@ export default async function handler(req: any, res: any): Promise<any> {
       : await prisma.workshop.findUnique({ where: { code }, select });
     if (!row) return sendJson(res, 404, { error: 'Code not found' });
     const forSchool = !bykey && searchParams.get('for') === 'school';
-    if (!(forSchool ? isLiveForSchool(row) : isLive(row))) return sendJson(res, 410, { error: 'This workshop code has expired' });
+    if (!(bykey ? isLiveForFacilitator(row) : forSchool ? isLiveForSchool(row) : isLive(row))) {
+      return sendJson(res, 410, { error: bykey ? 'This workshop has been switched off' : 'This workshop code has expired' });
+    }
     res.setHeader('Cache-Control', 'no-store');
     return sendJson(res, 200, {
       role: bykey ? 'facilitator' : 'student',

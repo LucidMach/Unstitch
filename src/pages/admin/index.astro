@@ -733,7 +733,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <button id="workshops-refresh" class="btn-ghost btn-ghost--small">Refresh</button>
         </div>
       </div>
-      <p class="admin-muted">One row per school booking. Each gets a short code and a QR code that opens the hidden workshop hub (not linked anywhere on the site and hidden from search). Give students the QR. The facilitator has their own private link (copy it from the Links column, or open a workshop): it is the only one that shows the Facilitator tab. A code stops working 3 days after the workshop date (or the cut-off you set), or as soon as you switch it off.</p>
+      <p class="admin-muted">One row per school booking. Each gets a short code and a QR code that opens the hidden workshop hub (not linked anywhere on the site and hidden from search). Give students the QR. The facilitator has their own private link (copy it from the Links column, or open a workshop): it is the only one that shows the Facilitator tab. The student code and teacher link stop working 3 days after the workshop date (or the cut-off you set). The school staff form stays open for 21 days after the workshop date. The facilitator link never expires. Switching a workshop off closes all of them at once.</p>
       <table class="admin-table">
         <thead>
           <tr><th>Code</th><th>School</th><th>Date</th><th>Teams</th><th>Status</th><th>Links</th></tr>
@@ -754,7 +754,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <label>Number of teams<input id="wk-teams" type="number" min="1" max="40" value="9" /></label>
           <label>Facilitator link name <span class="admin-muted">(blank = random. Typed as <code>/workshop-NAME</code>; 5-24 letters/numbers, not case sensitive. Pick something others won't guess.)</span><input id="wk-fkey" type="text" maxlength="24" placeholder="e.g. CGGSF" /></label>
           <label>Code <span class="admin-muted">(leave blank to generate one; 4-16 letters/numbers)</span><input id="wk-code" type="text" maxlength="16" placeholder="Auto" style="text-transform: uppercase;" /></label>
-          <label>Stops working after <span class="admin-muted">(optional; blank = 3 days after the workshop date)</span><input id="wk-expires" type="date" /></label>
+          <label>Student code stops working after <span class="admin-muted">(optional; blank = 3 days after the workshop date. The facilitator link ignores this)</span><input id="wk-expires" type="date" /></label>
         </div>
         <label>Notes <span class="admin-muted">(only you see these: teacher contact, room, device notes)</span>
           <textarea id="wk-notes" rows="3" maxlength="2000"></textarea>
@@ -2709,8 +2709,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
 <script>
   import { loadQrCodeModule, resetQrCodeModule } from "../../lib/qrCodeLoader";
   import {
-    studentScale, studentStatements, teacherForm, schoolForm, schoolQuestions, facilitatorScale, facilitatorOutcomes, facilitatorDeliveryOpen,
-    facilitatorDeliveryChecks, facilitatorYesPartlyNo, facilitatorOpen, facilitatorObservations,
+    studentScale, studentStatements, teacherForm, schoolForm, schoolQuestions, facilitatorScaleAll, facilitatorOutcomes, facilitatorDeliveryOpen,
+    facilitatorDeliveryChecks, facilitatorLegacyChecks, facilitatorYesPartlyNo, facilitatorOpen, facilitatorOnboarding,
     facilitatorSections, labelFor,
   } from "../../lib/constants/workshopFeedback";
 
@@ -2894,7 +2894,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
 
   function workshopStatus(w: AdminWorkshop): { label: string; cls: string } {
     if (!w.active) return { label: "Off", cls: "" };
-    if (w.expiresAt && new Date(w.expiresAt).getTime() < Date.now()) return { label: "Expired", cls: "" };
+    if (w.expiresAt && new Date(w.expiresAt).getTime() < Date.now()) return { label: "Student code expired", cls: "" };
     return { label: "Live", cls: "is-ok" };
   }
   function workshopLink(code: string): string {
@@ -3116,24 +3116,44 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (!facilitatorCache.length) {
       wkEl("wk-facilitator-list").innerHTML = `<p class="admin-muted">No facilitator notes yet. They are sent from the bottom of the Facilitator tab.</p>`;
     } else {
-      wkEl("wk-facilitator-list").innerHTML = facilitatorCache.map((x, n) => {
+      // Guest facilitators' onboarding answers, tallied across every submission.
+      const ob = facilitatorCache.map((x) => x.answers?.onboarding || {}).filter((o) => Object.keys(o).length);
+      const obSummary = ob.length ? (() => {
+        const counts = (list: string[]) => list.reduce<Record<string, number>>((m, v) => { m[v] = (m[v] || 0) + 1; return m; }, {});
+        const prepared = counts(ob.map((o: any) => o.prepared).filter(Boolean));
+        const helped = counts(ob.flatMap((o: any) => (Array.isArray(o.helped) ? o.helped : [])));
+        return `<div style="margin: 0 0 10px; padding: 8px 10px; background: #f6f2f5; border-radius: 6px;">
+          <strong>Onboarding feedback (${ob.length} guest facilitator${ob.length === 1 ? "" : "s"})</strong>
+          <p style="margin: 6px 0 4px;"><span class="admin-muted">${esc(facilitatorOnboarding.prepared.label)}</span><br>${facilitatorOnboarding.prepared.choices.map((c) => `${esc(c.label)}: <strong>${prepared[c.v] || 0}</strong>`).join(" · ")}</p>
+          <p style="margin: 0 0 4px;"><span class="admin-muted">${esc(facilitatorOnboarding.helped.label)}</span><br>${facilitatorOnboarding.helped.choices.map((c) => `${esc(c.label)}: <strong>${helped[c.v] || 0}</strong>`).join(" · ")}</p>
+        </div>`;
+      })() : "";
+      wkEl("wk-facilitator-list").innerHTML = obSummary + facilitatorCache.map((x, n) => {
         const a = x.answers || {};
         const line = (q: string, v: unknown) => (v ? `<p style="margin: 0 0 4px;"><span class="admin-muted">${esc(q)}</span><br>${esc(v)}</p>` : "");
-        const outcomes = facilitatorOutcomes.map((o) => (a.outcomes?.[o.key] ? line(`${o.checks}: ${o.q}`, labelFor(facilitatorScale, a.outcomes[o.key])) : "")).join("");
-        const delivery = facilitatorDeliveryOpen.map((q) => line(q.q, a.delivery?.[q.key])).join("")
-          + facilitatorDeliveryChecks.map((q) => {
-            const c = a.checks?.[q.key] || {};
-            return c.choice || c.note ? line(q.q, [labelFor(facilitatorYesPartlyNo, c.choice), c.note].filter(Boolean).join(" · ")) : "";
-          }).join("");
+        const outcomes = facilitatorOutcomes.map((o) => (a.outcomes?.[o.key] ? line(`${o.checks}: ${o.q}`, labelFor(facilitatorScaleAll, a.outcomes[o.key])) : "")).join("");
+        const checks = [...facilitatorDeliveryChecks, ...facilitatorLegacyChecks].map((q) => {
+          const c = a.checks?.[q.key] || {};
+          return c.choice || c.note ? line(q.q, [labelFor(facilitatorYesPartlyNo, c.choice), c.note].filter(Boolean).join(" · ")) : "";
+        }).join("");
+        const delivery = facilitatorDeliveryOpen.map((q) => line(q.q, a.delivery?.[q.key])).join("");
         const open = facilitatorOpen.map((q) => line(q.q, a.open?.[q.key])).join("");
-        const obs = facilitatorObservations.map((o) => line(o.label, o.kind === "text" ? a.obs?.[o.key] : labelFor(facilitatorYesPartlyNo, a.obs?.[o.key]))).join("");
+        const o = a.onboarding || {};
+        const helpedList = (Array.isArray(o.helped) ? o.helped : []).map((v: string) => (v === "other" && o.helpedOther ? `Other: ${o.helpedOther}` : labelFor(facilitatorOnboarding.helped.choices, v))).join(", ");
+        const onboarding = line(facilitatorOnboarding.prepared.label, labelFor(facilitatorOnboarding.prepared.choices, o.prepared))
+          + line(facilitatorOnboarding.helped.label, helpedList)
+          + line(facilitatorOnboarding.missing.label, o.missing)
+          + line(facilitatorOnboarding.more.label, o.more)
+          + line(facilitatorOnboarding.contact.label, o.contact);
+        const who = o.contact ? ` · ${esc(o.contact)}` : "";
         return `<details style="border-top: 1px solid #e8e5df; padding: 8px 0;" ${n === 0 ? "open" : ""}>
-          <summary style="cursor: pointer; font-weight: 600;">Facilitator notes · ${esc(new Date(x.createdAt).toLocaleString("en-AU"))}</summary>
+          <summary style="cursor: pointer; font-weight: 600;">Facilitator notes · ${esc(new Date(x.createdAt).toLocaleString("en-AU"))}${who}${onboarding ? ' <span class="admin-muted">(with onboarding)</span>' : ""}</summary>
           <div style="margin-top: 8px;">
             ${outcomes ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.a)}</h5>${outcomes}` : ""}
-            ${delivery ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.b)}</h5>${delivery}` : ""}
-            ${open ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.c)}</h5>${open}` : ""}
-            ${obs ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.obs)}</h5>${obs}` : ""}
+            ${checks ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.b)}</h5>${checks}` : ""}
+            ${delivery ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.c)}</h5>${delivery}` : ""}
+            ${open ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.d)}</h5>${open}` : ""}
+            ${onboarding ? `<h5 style="margin: 8px 0 4px;">${esc(facilitatorSections.onboarding)}</h5>${onboarding}` : ""}
           </div></details>`;
       }).join("");
     }

@@ -56,11 +56,11 @@ const SCHOOL = { kind: 'school', code: 'k7q4mx', submissionId: 'school123-abc', 
 const FACILITATOR = {
   kind: 'facilitator', key: 'CGGSF', submissionId: 'fac123456-abc',
   answers: {
-    outcomes: { reuse: '3', teamwork: 'no', bogus: '1' },
+    outcomes: { reuse: 'own', teamwork: 'no', bogus: 'own' },
     delivery: { engaging: '  Building  ' },
-    checks: { time: { choice: 'partly', note: 'A bit short' } },
+    checks: { pacing: { choice: 'partly', note: 'Rushed the share' } },
     open: { change: 'More tiles' },
-    obs: { beyond: 'yes', difficulty: 'Tabs bend' },
+    obs: { beyond: 'yes', difficulty: 'Tabs bend' }, // the removed quick observations: dropped
   },
 };
 
@@ -380,6 +380,80 @@ describe('POST /api/workshop (school feedback)', () => {
   });
 });
 
+describe('the facilitator link never expires', () => {
+  beforeEach(() => vi.resetAllMocks());
+  const EXPIRED = { ...LIVE, expiresAt: new Date(Date.now() - 400 * 86_400_000), workshopDate: new Date(Date.now() - 403 * 86_400_000) };
+
+  it('still opens a year after the workshop, while the student code is closed', async () => {
+    db.workshop.findFirst.mockResolvedValue(EXPIRED);
+    let res = createMockRes();
+    await handler(get('key=CGGSF'), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.role).toBe('facilitator');
+    db.workshop.findUnique.mockResolvedValue(EXPIRED);
+    res = createMockRes();
+    await handler(get('code=K7Q4MX'), res);
+    expect(res.statusCode).toBe(410);
+  });
+
+  it('only closes when the workshop is switched off', async () => {
+    db.workshop.findFirst.mockResolvedValue({ ...EXPIRED, active: false });
+    const res = createMockRes();
+    await handler(get('key=CGGSF'), res);
+    expect(res.statusCode).toBe(410);
+  });
+
+  it('still loads and saves speaker notes and takes the facilitator feedback after the code expired', async () => {
+    db.workshop.findFirst.mockResolvedValue(EXPIRED);
+    db.workshopSlideNote.findMany.mockResolvedValue([{ slide: 3, notes: 'Kept' }]);
+    db.workshopSlideNote.upsert.mockResolvedValue({});
+    db.workshopFacilitatorFeedback.create.mockResolvedValue({});
+    let res = createMockRes();
+    await handler(get('key=CGGSF&notes=1'), res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.notes).toEqual({ '3': 'Kept' });
+    res = createMockRes();
+    await handler(post({ kind: 'notes', key: 'CGGSF', slide: 4, notes: 'More' }), res);
+    expect(res.statusCode).toBe(200);
+    res = createMockRes();
+    await handler(post(FACILITATOR), res);
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('takes a teacher response sent from the Teacher feedback tab (with the key) after the code expired', async () => {
+    db.workshop.findFirst.mockResolvedValue(EXPIRED);
+    db.workshopTeacherFeedback.create.mockResolvedValue({});
+    const { code: _code, ...withoutCode } = TEACHER;
+    const res = createMockRes();
+    await handler(post({ ...withoutCode, key: 'CGGSF' }), res);
+    expect(res.statusCode).toBe(200);
+    expect(db.workshop.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { facilitatorKey: { equals: 'CGGSF', mode: 'insensitive' } } }));
+    expect(db.workshopTeacherFeedback.create).toHaveBeenCalledWith({ data: expect.objectContaining({ workshopId: 'w1', engagement: 'very' }) });
+  });
+
+  it('needs exactly one of the student code or the facilitator key for a teacher response', async () => {
+    const { code: _code, ...withoutCode } = TEACHER;
+    for (const body of [withoutCode, { ...TEACHER, key: 'CGGSF' }]) {
+      const res = createMockRes();
+      await handler(post(body), res);
+      expect(res.statusCode).toBe(400);
+    }
+    expect(db.workshopTeacherFeedback.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a teacher response sent with an unknown key or for a switched-off workshop', async () => {
+    const { code: _code, ...withoutCode } = TEACHER;
+    db.workshop.findFirst.mockResolvedValue(null);
+    let res = createMockRes();
+    await handler(post({ ...withoutCode, key: 'NOPE12' }), res);
+    expect(res.statusCode).toBe(404);
+    db.workshop.findFirst.mockResolvedValue({ ...EXPIRED, active: false });
+    res = createMockRes();
+    await handler(post({ ...withoutCode, key: 'CGGSF' }), res);
+    expect(res.statusCode).toBe(410);
+  });
+});
+
 describe('POST /api/workshop (facilitator feedback)', () => {
   beforeEach(() => vi.resetAllMocks());
 
@@ -394,11 +468,10 @@ describe('POST /api/workshop (facilitator feedback)', () => {
         workshopId: 'w1',
         submissionId: 'fac123456-abc',
         answers: {
-          outcomes: { reuse: '3', teamwork: 'no' },
+          outcomes: { reuse: 'own', teamwork: 'no' },
           delivery: { engaging: 'Building' },
-          checks: { time: { choice: 'partly', note: 'A bit short' } },
+          checks: { pacing: { choice: 'partly', note: 'Rushed the share' } },
           open: { change: 'More tiles' },
-          obs: { beyond: 'yes', difficulty: 'Tabs bend' },
         },
       },
     });
@@ -425,6 +498,51 @@ describe('POST /api/workshop (facilitator feedback)', () => {
     expect(res.statusCode).toBe(400);
     expect(db.workshopFacilitatorFeedback.create).not.toHaveBeenCalled();
   });
+
+  it('keeps a guest facilitator\'s onboarding answers, ticked resources once each, and drops empty ones', async () => {
+    db.workshop.findFirst.mockResolvedValue(LIVE);
+    db.workshopFacilitatorFeedback.create.mockResolvedValue({});
+    const res = createMockRes();
+    await handler(post({
+      ...FACILITATOR,
+      answers: {
+        outcomes: { spatial: 'some' },
+        onboarding: { prepared: 'mostly', helped: ['guide', 'practice', 'guide', 'other'], helpedOther: ' Phone call ', missing: '  A kit photo  ', more: '   ', contact: 'sam@example.com', extra: 'x' },
+      },
+    }), res);
+    expect(res.statusCode).toBe(200);
+    expect(db.workshopFacilitatorFeedback.create.mock.calls[0][0].data.answers).toEqual({
+      outcomes: { spatial: 'some' },
+      onboarding: { prepared: 'mostly', helped: ['guide', 'practice', 'other'], helpedOther: 'Phone call', missing: 'A kit photo', contact: 'sam@example.com' },
+    });
+  });
+
+  it('accepts the onboarding answers on their own, but not an unknown resource or readiness level', async () => {
+    db.workshop.findFirst.mockResolvedValue(LIVE);
+    db.workshopFacilitatorFeedback.create.mockResolvedValue({});
+    let res = createMockRes();
+    await handler(post({ ...FACILITATOR, answers: { onboarding: { missing: 'The guide was long' } } }), res);
+    expect(res.statusCode).toBe(200);
+    res = createMockRes();
+    await handler(post({ ...FACILITATOR, submissionId: 'fac999999-xyz', answers: { onboarding: { helped: ['telepathy'] } } }), res);
+    expect(res.statusCode).toBe(400);
+    res = createMockRes();
+    await handler(post({ ...FACILITATOR, submissionId: 'fac888888-xyz', answers: { onboarding: { prepared: 'super' } } }), res);
+    expect(res.statusCode).toBe(400);
+    expect(db.workshopFacilitatorFeedback.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('still takes the old 1/2/3 ratings and the old "time" check from a page that was open before the change', async () => {
+    db.workshop.findFirst.mockResolvedValue(LIVE);
+    db.workshopFacilitatorFeedback.create.mockResolvedValue({});
+    const res = createMockRes();
+    await handler(post({ ...FACILITATOR, answers: { outcomes: { reuse: '3', teamwork: '1' }, checks: { time: { choice: 'no' } } } }), res);
+    expect(res.statusCode).toBe(200);
+    expect(db.workshopFacilitatorFeedback.create.mock.calls[0][0].data.answers).toEqual({
+      outcomes: { reuse: '3', teamwork: '1' },
+      checks: { time: { choice: 'no' } },
+    });
+  });
 });
 
 describe('speaker notes edited on the page', () => {
@@ -439,7 +557,7 @@ describe('speaker notes edited on the page', () => {
     expect(res.body.notes).toEqual({ '3': 'My words', '25': 'Go!' });
   });
 
-  it('does not hand the notes to a student code or an unknown or expired key', async () => {
+  it('does not hand the notes to a student code, an unknown key or a switched-off workshop', async () => {
     db.workshop.findUnique.mockResolvedValue(LIVE);
     let res = createMockRes();
     await handler(get('code=K7Q4MX&notes=1'), res);
@@ -449,7 +567,7 @@ describe('speaker notes edited on the page', () => {
     res = createMockRes();
     await handler(get('key=NOPE12&notes=1'), res);
     expect(res.statusCode).toBe(404);
-    db.workshop.findFirst.mockResolvedValue({ ...LIVE, expiresAt: PAST });
+    db.workshop.findFirst.mockResolvedValue({ ...LIVE, active: false });
     res = createMockRes();
     await handler(get('key=CGGSF&notes=1'), res);
     expect(res.statusCode).toBe(410);
