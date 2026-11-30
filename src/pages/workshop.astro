@@ -646,6 +646,19 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   @keyframes wk-deal-flip { from { transform: rotateY(90deg); opacity: 0.4; } to { transform: rotateY(0); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .wk-deal__tile.is-dealt .wk-deal__in { animation: none; } }
   .wk-deal__go { cursor: pointer; }
+  .wk-blkcols { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 36px; }
+  @media (min-width: 760px) { .wk-blkcols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-blkcols > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  .wk-custom .wk-feedback { border-radius: 22px; margin-top: 32px; overflow: hidden; }
+  .wk-custom .wk-feedback__inner { width: auto; margin: 0; padding: 28px 24px 32px; }
+  .wk-promo { --c-bg: #382F3D; --c-fg: #fff; margin: 22px 0 4px; background: var(--c-bg); color: var(--c-fg); border-radius: 22px; padding: 26px; display: flex; flex-wrap: wrap; gap: 22px; align-items: center; justify-content: space-between; box-shadow: 0 2px 0 rgba(56,47,61,0.35), 0 14px 24px -14px rgba(56,47,61,0.55); }
+  .wk-promo__text { flex: 1 1 240px; display: grid; gap: 12px; justify-items: start; min-width: 0; }
+  .wk-promo__title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; overflow-wrap: break-word; }
+  .wk-promo__body { margin: 0; font-size: 1.05rem; line-height: 1.5; white-space: pre-line; overflow-wrap: break-word; }
+  .wk-promo__btn { display: inline-block; font-weight: 700; padding: 10px 20px; border-radius: 999px; border: 2px solid currentColor; color: inherit; text-decoration: none; }
+  .wk-promo__btn:hover { background: color-mix(in srgb, var(--c-fg) 16%, transparent); }
+  .wk-promo__btn:focus-visible { outline: 3px solid var(--c-fg); outline-offset: 3px; }
+  .wk-promo__qr { margin: 0; display: grid; gap: 8px; justify-items: center; text-align: center; font-weight: 600; font-size: 0.95rem; max-width: 190px; }
+  .wk-promo__qr img { display: block; width: 168px; height: 168px; background: #fff; padding: 10px; border-radius: 14px; box-sizing: content-box; }
   .wk-hero { padding: 28px 0 4px; }
   .wk-hero__title { font-family: var(--font-display); font-size: clamp(2.1rem, 7vw, 3.6rem); line-height: 1.04; letter-spacing: -0.02em; margin: 0 0 10px; }
   .wk-hero__lead { font-size: 1.2rem; line-height: 1.4; margin: 0 0 14px; max-width: 60ch; }
@@ -1912,7 +1925,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       if (title) s.append(el("h2", "wk-h2", title));
       return s;
     };
-    return blocks.map((b) => {
+    const build = (b: Block): HTMLElement => {
       if (b.type === "heading") {
         const hero = el("div", firstHeading ? "wk-hero" : "wk-blk");
         if (firstHeading) hero.append(el("p", "wk-eyebrow", "Today's workshop"), el("h1", "wk-hero__title", b.title));
@@ -1965,6 +1978,49 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
         fig.append(img);
         if (b.caption) fig.append(el("figcaption", "", b.caption));
         return fig;
+      }
+      if (b.type === "feedback") {
+        // the page's own anonymous feedback form (the same one the school workshop uses), moved in here and shown
+        const band = document.querySelector<HTMLElement>("[data-wk-feedback]");
+        if (!band) return el("div");
+        band.style.display = "";
+        const h = band.querySelector("#wk-fb-h");
+        if (h && b.title) h.textContent = b.title;
+        const lead = band.querySelector(".wk-feedback__lead");
+        if (lead && b.intro) lead.textContent = b.intro;
+        return band;
+      }
+      if (b.type === "promo") {
+        const col = deckColor(b.color);
+        const card = el("section", "wk-promo");
+        card.style.setProperty("--c-bg", col.bg);
+        card.style.setProperty("--c-fg", col.fg);
+        const txt = el("div", "wk-promo__text");
+        txt.append(el("h2", "wk-promo__title", b.title));
+        if (b.body) txt.append(el("p", "wk-promo__body", b.body));
+        const url = b.url;
+        if (url && b.buttonLabel) {
+          const a = el("a", "wk-promo__btn", b.buttonLabel);
+          a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+          txt.append(a);
+        }
+        card.append(txt);
+        if (url && b.showQr) {
+          // a QR code of the link, drawn in the browser; it only appears once it is ready (the button still works without it)
+          const fig = el("figure", "wk-promo__qr");
+          fig.hidden = true;
+          const img = el("img");
+          img.alt = `QR code for ${url}`; img.width = 168; img.height = 168;
+          fig.append(img);
+          if (b.qrNote) fig.append(el("figcaption", "", b.qrNote));
+          card.append(fig);
+          loadQrCodeModule().then(async (mod) => {
+            const toDataURL: (t: string, o: any) => Promise<string> = mod.toDataURL || mod.default?.toDataURL;
+            img.src = await toDataURL(url, { width: 480, margin: 1, errorCorrectionLevel: "M" });
+            fig.hidden = false;
+          }).catch(() => resetQrCodeModule());
+        }
+        return card;
       }
       // prompt cards: a Shuffle button deals one random card from each deck; a deck can be locked to keep its card
       const s = section(b, b.title || "Prompt cards");
@@ -2057,7 +2113,19 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       });
       s.append(grid, shuffle, live);
       return s;
-    });
+    };
+    // two half-width blocks in a row sit side by side; a lone half block, or a heading, plan or feedback block, takes the full width
+    const out: HTMLElement[] = [];
+    let cols: HTMLElement | null = null;
+    for (const b of blocks) {
+      const node = build(b);
+      const half = b.width === "half" && b.type !== "heading" && b.type !== "plan" && b.type !== "feedback";
+      if (half) {
+        if (!cols) { cols = el("div", "wk-blkcols"); out.push(cols); }
+        cols.append(node);
+      } else { cols = null; out.push(node); }
+    }
+    return out;
   }
   function applyType(type: WorkshopTypeInfo, w: Workshop) {
     const cfg = type.config;

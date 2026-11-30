@@ -75,6 +75,26 @@ describe('participant page blocks', () => {
     expect(CardDeckSchema.safeParse({ id: 'd', name: '', cards: ['a'] }).success).toBe(false);
     expect(TypeConfigSchema.safeParse({ ...base, cardDecks: Array.from({ length: 13 }, (_, i) => ({ id: `d${i}`, name: 'N', cards: ['a'] })) }).success).toBe(false);
   });
+  it('accepts promo and feedback blocks, and half-width blocks', () => {
+    const blocks = [
+      { id: 'p1', type: 'promo', title: 'Keep this QR', body: 'Scan it later.', url: 'https://example.com/kit', buttonLabel: 'See the kit', showQr: true, qrNote: 'Scan to keep', color: 'plum' },
+      { id: 'p2', type: 'promo', title: 'Just words' },
+      { id: 'f1', type: 'feedback', title: 'How was it?', intro: 'Tell us.' },
+      { id: 'c1', type: 'constraints', width: 'half', items: ['No glue'] },
+      { id: 't1', type: 'text', width: 'half', body: 'Hi' },
+    ];
+    const r = TypeConfigSchema.safeParse({ ...base, blocks });
+    expect(r.success).toBe(true);
+    if (r.success) expect((r.data.blocks[3] as { width?: string }).width).toBe('half');
+  });
+  it('refuses a promo without a heading, a button or QR with no link, a bad link, or a bad width', () => {
+    expect(BlockSchema.safeParse({ id: 'p', type: 'promo', title: ' ' }).success).toBe(false);
+    expect(BlockSchema.safeParse({ id: 'p', type: 'promo', title: 'x', url: 'javascript:alert(1)' }).success).toBe(false);
+    expect(BlockSchema.safeParse({ id: 'p', type: 'promo', title: 'x', color: 'neon' }).success).toBe(false);
+    expect(BlockSchema.safeParse({ id: 'p', type: 'text', body: 'x', width: 'third' }).success).toBe(false);
+    expect(TypeConfigSchema.safeParse({ ...base, blocks: [{ id: 'p', type: 'promo', title: 'x', showQr: true }] }).success).toBe(false);
+    expect(TypeConfigSchema.safeParse({ ...base, blocks: [{ id: 'p', type: 'promo', title: 'x', buttonLabel: 'Go' }] }).success).toBe(false);
+  });
   it('an empty page is fine (the hub shows the heading and plan)', () => {
     expect(TypeConfigSchema.parse(base).blocks).toEqual([]);
   });

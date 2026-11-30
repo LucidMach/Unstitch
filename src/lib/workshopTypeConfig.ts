@@ -57,6 +57,8 @@ export const MAX_BLOCKS = 40;
 export const MAX_DECKS = 12;
 const shortId = z.string().trim().regex(/^[a-z][a-z0-9_]{0,23}$/, 'Bad block id');
 const opt = (max: number) => z.string().trim().max(max).optional();
+/** Every block: an id, and how wide it sits (two half-width blocks in a row make two columns). */
+const common = { id: shortId, width: z.enum(['full', 'half']).optional() };
 const httpsUrl = z
   .string()
   .trim()
@@ -64,16 +66,28 @@ const httpsUrl = z
   .refine((u) => /^https?:\/\/[^\s]+$/i.test(u), 'Links must start with https:// or http://');
 
 export const BlockSchema = z.discriminatedUnion('type', [
-  z.object({ id: shortId, type: z.literal('heading'), title: z.string().trim().min(1, 'A heading block needs a heading').max(120), intro: opt(600) }),
-  z.object({ id: shortId, type: z.literal('plan'), title: opt(80) }),
-  z.object({ id: shortId, type: z.literal('constraints'), title: opt(80), items: z.array(z.string().trim().min(1).max(200)).min(1, 'Add at least one constraint').max(20) }),
-  z.object({ id: shortId, type: z.literal('cards'), title: opt(80), intro: opt(300), deckIds: z.array(shortId).min(1, 'Choose at least one card deck').max(6) }),
+  z.object({ ...common, type: z.literal('heading'), title: z.string().trim().min(1, 'A heading block needs a heading').max(120), intro: opt(600) }),
+  z.object({ ...common, type: z.literal('plan'), title: opt(80) }),
+  z.object({ ...common, type: z.literal('constraints'), title: opt(80), items: z.array(z.string().trim().min(1).max(200)).min(1, 'Add at least one constraint').max(20) }),
+  z.object({ ...common, type: z.literal('cards'), title: opt(80), intro: opt(300), deckIds: z.array(shortId).min(1, 'Choose at least one card deck').max(6) }),
   z.object({
-    id: shortId, type: z.literal('links'), title: opt(80),
+    ...common, type: z.literal('links'), title: opt(80),
     items: z.array(z.object({ label: z.string().trim().min(1, 'Every link needs a label').max(80), url: httpsUrl })).min(1, 'Add at least one link').max(12),
   }),
-  z.object({ id: shortId, type: z.literal('text'), title: opt(80), body: z.string().trim().min(1, 'A text block needs some text').max(3000) }),
-  z.object({ id: shortId, type: z.literal('image'), url: httpsUrl, alt: z.string().trim().min(1, 'Describe the image for people who cannot see it').max(200), caption: opt(200) }),
+  z.object({ ...common, type: z.literal('text'), title: opt(80), body: z.string().trim().min(1, 'A text block needs some text').max(3000) }),
+  z.object({ ...common, type: z.literal('image'), url: httpsUrl, alt: z.string().trim().min(1, 'Describe the image for people who cannot see it').max(200), caption: opt(200) }),
+  z.object({ ...common, type: z.literal('feedback'), title: opt(80), intro: opt(300) }),
+  z.object({
+    ...common, type: z.literal('promo'),
+    title: z.string().trim().min(1, 'A promo block needs a heading').max(80),
+    body: opt(600),
+    /** Where the button and the QR code point. */
+    url: httpsUrl.optional(),
+    buttonLabel: opt(60),
+    showQr: z.boolean().optional(),
+    qrNote: opt(100),
+    color: z.enum(DECK_COLOR_KEYS).optional(),
+  }),
 ]);
 export const CardDeckSchema = z.object({
   id: shortId,
@@ -118,6 +132,9 @@ export const TypeConfigSchema = z.object({
   cfg.blocks.forEach((b, i) => {
     if (blockIds.has(b.id)) ctx.addIssue({ code: 'custom', path: ['blocks', i, 'id'], message: 'Two page blocks share an id' });
     blockIds.add(b.id);
+    if (b.type === 'promo' && !b.url && (b.showQr || b.buttonLabel)) {
+      ctx.addIssue({ code: 'custom', path: ['blocks', i, 'url'], message: 'A promo block with a button or QR code needs a link' });
+    }
     if (b.type === 'cards' && b.deckIds.some((d) => !deckIds.has(d))) {
       ctx.addIssue({ code: 'custom', path: ['blocks', i, 'deckIds'], message: 'A cards block uses a card deck that no longer exists' });
     }

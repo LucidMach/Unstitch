@@ -793,6 +793,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
               <option value="links">Links</option>
               <option value="text">Free text</option>
               <option value="image">Image (from a web address)</option>
+              <option value="promo">Promo (heading, button, QR code)</option>
+              <option value="feedback">Participant feedback form</option>
             </select>
             <button type="button" id="wt-block-add" class="btn-ghost btn-ghost--small">+ Add block</button>
           </div>
@@ -3445,8 +3447,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   let slidesDraft: { n: number; notes: string; v: number }[] = [];
   let tfDraft: AdminTeacherQuestion[] = [];
   // ----- page blocks and card decks (drafts keep list fields as the text being typed)
-  type BlockType = "heading" | "plan" | "constraints" | "cards" | "links" | "text" | "image";
-  type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[] };
+  type BlockType = "heading" | "plan" | "constraints" | "cards" | "links" | "text" | "image" | "promo" | "feedback";
+  type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[]; width: string; buttonLabel: string; showQr: boolean; qrNote: string; color: string };
   type CardDraft = { text: string; subtitle: string; color: string }; // color "" = the deck's colour
   type DeckDraft = { id: string; name: string; cards: CardDraft[]; color: string };
   let blocksDraft: BlockDraft[] = [];
@@ -3622,12 +3624,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
 
   // ----- the participant page
   const newId = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-  const BLOCK_NAMES: Record<BlockType, string> = { heading: "Heading and intro", plan: "Plan", constraints: "Constraints list", cards: "Prompt cards (Shuffle)", links: "Links", text: "Free text", image: "Image" };
-  const blankBlock = (type: BlockType): BlockDraft => ({ id: newId("b"), type, title: "", intro: "", text: "", url: "", alt: "", caption: "", deckIds: [] });
+  const BLOCK_NAMES: Record<BlockType, string> = { heading: "Heading and intro", plan: "Plan", constraints: "Constraints list", cards: "Prompt cards (Shuffle)", links: "Links", text: "Free text", image: "Image", promo: "Promo", feedback: "Participant feedback" };
+  // heading, plan and feedback blocks always take the full width; every other block can be set to half (two in a row make two columns)
+  const CAN_BE_HALF = (t: BlockType) => t !== "heading" && t !== "plan" && t !== "feedback";
+  const blankBlock = (type: BlockType): BlockDraft => ({ id: newId("b"), type, title: "", intro: "", text: "", url: "", alt: "", caption: "", deckIds: [], width: "full", buttonLabel: "", showQr: false, qrNote: "", color: "" });
 
   function blockDraftFromConfig(b: any): BlockDraft {
     const d = blankBlock(b.type);
     d.id = b.id; d.title = b.title ?? ""; d.intro = b.intro ?? ""; d.url = b.url ?? ""; d.alt = b.alt ?? ""; d.caption = b.caption ?? ""; d.deckIds = [...(b.deckIds ?? [])];
+    d.width = b.width === "half" ? "half" : "full"; d.buttonLabel = b.buttonLabel ?? ""; d.showQr = !!b.showQr; d.qrNote = b.qrNote ?? ""; d.color = b.color ?? "";
+    if (b.type === "promo") d.text = b.body ?? "";
     if (b.type === "constraints") d.text = (b.items as string[]).join("\n");
     if (b.type === "links") d.text = (b.items as { label: string; url: string }[]).map((x) => `${x.label} | ${x.url}`).join("\n");
     if (b.type === "text") d.text = b.body ?? "";
@@ -3648,10 +3654,17 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
             + (decksDraft.length ? `<div style="display: flex; gap: 12px; flex-wrap: wrap;">${decksDraft.map((d) => `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-deck="${esc(d.id)}" data-i="${i}" ${b.deckIds.includes(d.id) ? "checked" : ""} style="width: auto;" /> ${esc(d.name.trim() || "Untitled deck")}</label>`).join("")}</div>` : `<p class="admin-muted" style="margin: 0;">Add a card deck below first, then tick it here.</p>`);
           else if (b.type === "links") body = field(i, "title", "Title", b.title, 'Title (blank = "Links")', 80) + area(i, "text", "Links", b.text, "One per line: Label | https://example.com", 3);
           else if (b.type === "text") body = field(i, "title", "Title", b.title, "Title (optional)", 80) + area(i, "text", "Text", b.text, "Text (leave a blank line between paragraphs)", 4);
+          else if (b.type === "promo") body = field(i, "title", "Heading", b.title, "Heading (required), e.g. Keep this QR", 80) + area(i, "text", "Text", b.text, "A line or two (optional)", 2)
+            + field(i, "url", "Link", b.url, "https://… link for the button and the QR code (optional)", 500) + field(i, "buttonLabel", "Button label", b.buttonLabel, "Button label (optional), e.g. See the kit", 60)
+            + `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-check="showQr" data-i="${i}" ${b.showQr ? "checked" : ""} style="width: auto;" /> Show a QR code of the link</label>`
+            + field(i, "qrNote", "QR caption", b.qrNote, "Caption under the QR code (optional), e.g. Scan to keep this", 100)
+            + `<select data-bk-f="color" data-i="${i}" aria-label="Promo colour"><option value="" ${b.color ? "" : "selected"}>Colour: charcoal</option>${DECK_COLORS.filter((k) => k.key !== "charcoal").map((k) => `<option value="${k.key}" ${b.color === k.key ? "selected" : ""}>${k.label}</option>`).join("")}</select>`;
+          else if (b.type === "feedback") body = `<p class="admin-muted" style="margin: 0;">Shows the anonymous "How was today?" form for participants. Without this block, a custom workshop page has no participant feedback.</p>` + field(i, "title", "Title", b.title, 'Title (blank = "How was today?")', 80) + field(i, "intro", "Intro", b.intro, "Short intro (blank = the standard line)", 300);
           else body = field(i, "url", "Image address", b.url, "https://… address of the image", 500) + field(i, "alt", "Description", b.alt, "Describe the image (required)", 200) + field(i, "caption", "Caption", b.caption, "Caption (optional)", 200);
           return `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><strong>${i + 1}. ${BLOCK_NAMES[b.type]}</strong>
               <span style="white-space: nowrap;"><button type="button" class="btn-ghost btn-ghost--small" data-bk-move="-1" data-i="${i}" aria-label="Move block up" ${i === 0 ? "disabled" : ""}>&uarr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-bk-move="1" data-i="${i}" aria-label="Move block down" ${i === blocksDraft.length - 1 ? "disabled" : ""}>&darr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-bk-remove="${i}" aria-label="Remove block">&times;</button></span></div>
+            ${CAN_BE_HALF(b.type) ? `<select data-bk-f="width" data-i="${i}" aria-label="Block width"><option value="full" ${b.width === "half" ? "" : "selected"}>Full width</option><option value="half" ${b.width === "half" ? "selected" : ""}>Half width (sits beside the next half-width block)</option></select>` : ""}
             ${body}</div>`;
         }).join("")
       : `<p class="admin-muted" style="margin: 0;">No blocks yet: the page shows the heading and the plan.</p>`;
@@ -3708,7 +3721,15 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
         if (!items.length) return `${n} needs at least one link.`;
         blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), items });
       } else if (b.type === "text") { if (!b.text.trim()) return `${n} needs some text.`; blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), body: b.text.trim() }); }
+      else if (b.type === "promo") {
+        if (!title) return `${n} needs a heading.`;
+        const url = b.url.trim();
+        if (!url && (b.showQr || b.buttonLabel.trim())) return `${n}: add the link that the button and QR code point to.`;
+        blocks.push({ id: b.id, type: b.type, title, ...(b.text.trim() ? { body: b.text.trim() } : {}), ...(url ? { url } : {}), ...(b.buttonLabel.trim() ? { buttonLabel: b.buttonLabel.trim() } : {}), ...(b.showQr ? { showQr: true } : {}), ...(b.qrNote.trim() ? { qrNote: b.qrNote.trim() } : {}), ...(b.color ? { color: b.color } : {}) });
+      }
+      else if (b.type === "feedback") blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), ...(b.intro.trim() ? { intro: b.intro.trim() } : {}) });
       else { if (!b.url.trim() || !b.alt.trim()) return `${n} needs an image address and a description.`; blocks.push({ id: b.id, type: b.type, url: b.url.trim(), alt: b.alt.trim(), ...(b.caption.trim() ? { caption: b.caption.trim() } : {}) }); }
+      if (b.width === "half" && CAN_BE_HALF(b.type)) (blocks[blocks.length - 1] as { width?: string }).width = "half";
     }
     return { blocks, cardDecks };
   }
@@ -3930,7 +3951,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (el.dataset.bkDeck) {
       const id = el.dataset.bkDeck;
       b.deckIds = (el as HTMLInputElement).checked ? [...new Set([...b.deckIds, id])] : b.deckIds.filter((x) => x !== id);
-    } else if (el.dataset.bkF) (b as any)[el.dataset.bkF] = el.value;
+    } else if (el.dataset.bkCheck) (b as any)[el.dataset.bkCheck] = (el as HTMLInputElement).checked;
+    else if (el.dataset.bkF) (b as any)[el.dataset.bkF] = el.value;
   });
   wkEl("wt-blocks").addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
