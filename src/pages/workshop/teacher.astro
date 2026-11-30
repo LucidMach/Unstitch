@@ -41,8 +41,8 @@ const f = teacherForm;
     <!-- ===== Form ===== -->
     <div class="tf-wrap" data-tf-main hidden>
       <p class="tf-eyebrow">Workshop feedback</p>
-      <h1 class="tf-title">{f.title}</h1>
-      <p class="tf-lead">{f.intro}</p>
+      <h1 class="tf-title" data-tf-title>{f.title}</h1>
+      <p class="tf-lead" data-tf-lead>{f.intro}</p>
 
       <form class="tf-form" data-tf-form novalidate aria-label={f.title}>
         <div class="tf-q" role="group" aria-labelledby="tf-q1">
@@ -90,6 +90,8 @@ const f = teacherForm;
             ))}
           </div>
         </div>
+
+        <div data-tf-custom hidden></div>
 
         <p class="tf-note">Anonymous. Please don't include student names.</p>
         <p class="tf-error" role="alert" data-tf-error hidden></p>
@@ -152,6 +154,8 @@ const f = teacherForm;
 </style>
 
 <script>
+  import { renderTeacherQuestions, collectTeacherAnswers } from "../../lib/customTeacherForm";
+  import type { TeacherFormConfig } from "../../lib/workshopTypeConfig";
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
   type Workshop = { code: string; schoolName: string; workshopDate: string | null; teams: number };
 
@@ -174,8 +178,21 @@ const f = teacherForm;
   // One id per attempt, reused on a retry, so a double tap cannot count twice.
   let submissionId = newId();
 
-  function open(w: Workshop) {
+  // A workshop type can bring its own teacher questions (written in Admin). They replace the standard ones.
+  let customForm: TeacherFormConfig | null = null;
+  function useCustomForm(f: TeacherFormConfig) {
+    customForm = f;
+    form.querySelectorAll<HTMLElement>(":scope > .tf-q").forEach((q) => { q.hidden = true; });
+    const host = $("[data-tf-custom]");
+    renderTeacherQuestions(host, f, "tfq", { q: "tf-q", label: "tf-qlabel", hint: "tf-hint", choices: "tf-choices", choice: "tf-choice", choiceCheck: "tf-choice tf-choice--check" });
+    host.hidden = false;
+    if (f.title) $("[data-tf-title]").textContent = f.title;
+    if (f.intro) $("[data-tf-lead]").textContent = f.intro;
+  }
+
+  function open(w: Workshop, teacherForm?: TeacherFormConfig | null) {
     workshop = w;
+    if (teacherForm) useCustomForm(teacherForm);
     gate.hidden = true;
     main.hidden = false;
     const school = $("[data-tf-school]");
@@ -193,11 +210,11 @@ const f = teacherForm;
     try {
       const res = await fetch(`/api/workshop?code=${encodeURIComponent(code)}`, { headers: { Accept: "application/json" } });
       if (res.ok) {
-        const data = (await res.json()) as { workshop: Workshop };
+        const data = (await res.json()) as { workshop: Workshop; type?: { config?: { teacherForm?: TeacherFormConfig } } };
         const url = new URL(location.href);
         url.searchParams.set("c", data.workshop.code);
         history.replaceState(null, "", url.toString());
-        open(data.workshop);
+        open(data.workshop, data.type?.config?.teacherForm);
         return;
       }
       gate.hidden = false;
@@ -226,24 +243,30 @@ const f = teacherForm;
     e.preventDefault();
     message("");
     if (!workshop) return;
-    const engagement = radio("engagement");
-    const appropriate = radio("appropriate");
-    const recommend = radio("recommend");
-    if (!engagement) { message("Please answer question 1."); return; }
-    if (!appropriate) { message("Please answer question 3."); return; }
-    if (!recommend) { message("Please answer question 6."); return; }
-    const observed = [...form.querySelectorAll<HTMLInputElement>('input[name="observed"]:checked')].map((i) => i.value);
-    const val = (name: string) => (form.querySelector(`[name="${name}"]`) as HTMLTextAreaElement).value.trim();
+    let payload: Record<string, unknown>;
+    if (customForm) {
+      const got = collectTeacherAnswers($("[data-tf-custom]"), customForm, "tfq");
+      if ("error" in got) { message(got.error); return; }
+      if (!Object.keys(got.answers).length) { message("Answer at least one question before sending."); return; }
+      payload = { kind: "teacher", code: workshop.code, submissionId, answers: got.answers };
+    } else {
+      const engagement = radio("engagement");
+      const appropriate = radio("appropriate");
+      const recommend = radio("recommend");
+      if (!engagement) { message("Please answer question 1."); return; }
+      if (!appropriate) { message("Please answer question 3."); return; }
+      if (!recommend) { message("Please answer question 6."); return; }
+      const observed = [...form.querySelectorAll<HTMLInputElement>('input[name="observed"]:checked')].map((i) => i.value);
+      const val = (name: string) => (form.querySelector(`[name="${name}"]`) as HTMLTextAreaElement).value.trim();
+      payload = { kind: "teacher", code: workshop.code, submissionId, engagement, observed, appropriate, valuable: val("valuable"), improve: val("improve"), recommend };
+    }
     submitBtn.disabled = true;
     submitBtn.textContent = "Sending…";
     try {
       const res = await fetch("/api/workshop", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          kind: "teacher", code: workshop.code, submissionId, engagement, observed, appropriate,
-          valuable: val("valuable"), improve: val("improve"), recommend,
-        }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         try { localStorage.setItem(sentKey(), "sent"); } catch { /* fine without it */ }
@@ -254,7 +277,7 @@ const f = teacherForm;
       }
       if (res.status === 410) message("This workshop has finished, so feedback is closed.");
       else if (res.status === 429) message("Lots of people are sending at once. Wait a moment and try again.");
-      else if (res.status === 400) message("Something is missing. Check questions 1, 3 and 6, then try again.");
+      else if (res.status === 400) message(customForm ? "Something is missing. Check the required questions, then try again." : "Something is missing. Check questions 1, 3 and 6, then try again.");
       else {
         let detail: string | null = null;
         try { const j = await res.json(); if (j && j.dev && typeof j.error === "string") detail = j.error; } catch { /* not JSON */ }

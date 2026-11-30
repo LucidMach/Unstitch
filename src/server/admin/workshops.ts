@@ -3,7 +3,8 @@
 // api/admin/[...action].ts.
 //
 // GET    /api/admin/workshops                    -> every workshop, newest first (each has code + facilitatorKey)
-// GET    /api/admin/workshops?feedback=<id>      -> that workshop's { feedback (students), teacherFeedback, facilitatorFeedback }
+// GET    /api/admin/workshops?feedback=<id>      -> that workshop's { feedback (students), teacherFeedback, facilitatorFeedback, schoolFeedback, teacherForm }
+//                                                    (teacherForm = the type's own teacher questions, or null for the standard form)
 // POST   /api/admin/workshops                    -> create (no id; code and facilitator key are generated) or update (id)
 // PATCH  /api/admin/workshops                    -> { feedbackId, hidden, kind? } hide or show one student (default) or teacher entry
 // DELETE /api/admin/workshops?id=<uuid>          -> permanently removes a workshop (and its feedback)
@@ -13,6 +14,7 @@ import { z } from 'zod';
 import { sendJson, parseRequestBody, formatZodError } from '../../lib/apiHelper.js';
 import { requireAdmin } from '../../lib/adminAuth.js';
 import prisma from '../../lib/prisma.js';
+import { readTypeConfig } from '../../lib/workshopTypeConfig.js';
 
 // No 0/O/1/I/L so a code read off a slide or typed on a phone can't be misread.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -60,6 +62,8 @@ const WorkshopSchema = z.object({
     .optional()
     .or(z.literal('')),
   teams: z.coerce.number().int().min(1).max(40).default(9),
+  // Which workshop type the booking runs. Blank / null = the built-in school workshop.
+  typeId: z.string().uuid().optional().nullable().or(z.literal('')),
   notes: z.string().trim().max(2000).optional().nullable(),
   active: z.boolean().default(true),
   // Optional manual cut-off (YYYY-MM-DD, end of that day UTC). Blank = date + 3 days.
@@ -82,6 +86,7 @@ const SELECT = {
   active: true,
   expiresAt: true,
   facilitatorKey: true,
+  typeId: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -112,6 +117,7 @@ const TEACHER_SELECT = {
   valuable: true,
   improve: true,
   recommend: true,
+  answers: true,
   hidden: true,
   createdAt: true,
 } as const;
@@ -150,7 +156,7 @@ export default async function handler(req: any, res: any): Promise<any> {
       const formatted = formatZodError(parsed.error);
       return sendJson(res, 400, { error: formatted.message, fieldErrors: formatted.fieldErrors });
     }
-    const { id, code, workshopDate, expiresOn, notes, facilitatorKey: customKey, ...rest } = parsed.data;
+    const { id, code, workshopDate, expiresOn, notes, facilitatorKey: customKey, typeId, ...rest } = parsed.data;
 
     try {
       let finalCode = code || '';
@@ -199,8 +205,14 @@ export default async function handler(req: any, res: any): Promise<any> {
         }
       }
 
+      if (typeId) {
+        const type = await prisma.workshopType.findUnique({ where: { id: typeId }, select: { id: true } });
+        if (!type) return sendJson(res, 400, { error: 'That workshop type no longer exists. Pick another one.' });
+      }
+
       const data: Record<string, unknown> = {
         ...rest,
+        typeId: typeId || null,
         code: finalCode,
         notes: notes || null,
         workshopDate: workshopDate ? new Date(`${workshopDate}T00:00:00.000Z`) : null,
@@ -296,7 +308,13 @@ export default async function handler(req: any, res: any): Promise<any> {
           select: SCHOOL_SELECT,
         }),
       ]);
-      return sendJson(res, 200, { feedback, teacherFeedback, facilitatorFeedback, schoolFeedback });
+      // The booking's own teacher form, when its workshop type has one, so the read-out can label the answers.
+      let teacherFormDef: unknown = null;
+      try {
+        const w = await prisma.workshop.findUnique({ where: { id: feedbackFor }, select: { type: { select: { config: true } } } });
+        teacherFormDef = w?.type ? readTypeConfig(w.type.config).teacherForm ?? null : null;
+      } catch { /* the read-out falls back to the standard questions */ }
+      return sendJson(res, 200, { feedback, teacherFeedback, facilitatorFeedback, schoolFeedback, teacherForm: teacherFormDef });
     }
 
     let workshops = await prisma.workshop.findMany({

@@ -978,6 +978,9 @@ model Workshop {
   // Random key for the facilitator's own link (/workshop?f=<key>). Students
   // use the short `code`; only the facilitator link shows the Facilitator tab.
   facilitatorKey String?  @unique @map("facilitator_key") @db.VarChar(24)
+  // Which workshop type this booking runs (timings, slides, page). Null = the built-in school workshop.
+  typeId       String?   @map("type_id") @db.Uuid
+  type         WorkshopType? @relation(fields: [typeId], references: [id], onDelete: SetNull)
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
   feedback     WorkshopFeedback[]
@@ -986,7 +989,38 @@ model Workshop {
   facilitatorFeedback WorkshopFacilitatorFeedback[]
 
   @@index([active, expiresAt])
+  @@index([typeId])
   @@map("workshops")
+}
+
+// A reusable workshop template, edited in Admin > Workshops > Workshop types. `config` holds the phases and
+// minutes, where the clock starts, which slide starts which phase, the page blocks and the prompt-card decks
+// (validated by src/lib/workshopTypeConfig.ts). The slide pictures live in WorkshopTypeSlide.
+model WorkshopType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @db.VarChar(120)
+  config    Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  workshops Workshop[]
+  slides    WorkshopTypeSlide[]
+
+  @@map("workshop_types")
+}
+
+// One uploaded slide of a workshop type: the picture (compressed to WebP in the browser) and its speaker notes.
+model WorkshopTypeSlide {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  typeId      String   @map("type_id") @db.Uuid
+  type        WorkshopType @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  n           Int
+  image       Bytes?
+  contentType String   @default("image/webp") @map("content_type") @db.VarChar(40)
+  notes       String?
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([typeId, n])
+  @@map("workshop_type_slides")
 }
 
 // ---------------------------------------------------------------------------
@@ -1038,12 +1072,15 @@ model WorkshopTeacherFeedback {
   workshopId   String   @map("workshop_id") @db.Uuid
   workshop     Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
   submissionId String   @unique @map("submission_id") @db.VarChar(64)
-  engagement   String   @db.VarChar(20)
+  // The built-in school workshop's fixed questions. They are empty for a custom workshop type, whose
+  // teacher form is edited in Admin and stored in `answers` instead (key -> answer).
+  engagement   String?  @db.VarChar(20)
   observed     String[]
-  appropriate  String   @db.VarChar(20)
+  appropriate  String?  @db.VarChar(20)
   valuable     String?  @db.VarChar(1500)
   improve      String?  @db.VarChar(1500)
-  recommend    String   @db.VarChar(20)
+  recommend    String?  @db.VarChar(20)
+  answers      Json?
   hidden       Boolean  @default(false)
   createdAt    DateTime @default(now()) @map("created_at")
 

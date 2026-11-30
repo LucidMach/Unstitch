@@ -237,6 +237,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
             </div>
           </div>
         </div>
+        <!-- A booking that runs a custom workshop type: the page is built from the type's settings (see applyType). -->
+        <div class="wk-wrap wk-wrap--wide wk-custom" data-wk-custom hidden></div>
       </section>
 
       <!-- ===== FACILITATOR ===== -->
@@ -477,8 +479,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       <section class="wk-panel" role="tabpanel" id="panel-teacher" aria-labelledby="tab-teacher" data-wk-panel="teacher" hidden>
         <div class="wk-wrap wk-tfb">
           <p class="wk-tfb__eyebrow">Teacher feedback</p>
-          <h2 class="wk-tfb__title">{teacherForm.title}</h2>
-          <p class="wk-tfb__lead">{teacherForm.intro} </p>
+          <h2 class="wk-tfb__title" data-wk-tfb-title>{teacherForm.title}</h2>
+          <p class="wk-tfb__lead" data-wk-tfb-lead>{teacherForm.intro} </p>
 
           <form class="wk-tfb__form" data-wk-tfb-form novalidate aria-label={teacherForm.title}>
             <div class="wk-tfb__q" role="group" aria-labelledby="wk-tfb-q1">
@@ -526,6 +528,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
                 ))}
               </div>
             </div>
+
+            <div data-wk-tfb-custom hidden></div>
 
             <p class="wk-tfb__note">Anonymous. Please don't include student names.</p>
             <p class="wk-tfb__error" role="alert" data-wk-tfb-error hidden></p>
@@ -613,6 +617,50 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 
   /* participants */
+  .wk-custom { padding-bottom: 64px; }
+  .wk-blk { padding: 22px 0 4px; }
+  .wk-blk__text { margin: 0 0 10px; max-width: 64ch; line-height: 1.5; }
+  .wk-blk__list { margin: 0; padding-left: 1.3em; list-style: disc; display: grid; gap: 6px; max-width: 64ch; }
+  .wk-blk__list--links { list-style: none; padding-left: 0; }
+  .wk-blk__fig { margin: 0; }
+  .wk-blk__fig img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+  .wk-blk__fig figcaption { font-size: 0.9rem; margin-top: 6px; opacity: 0.8; }
+  .wk-deal { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; margin: 8px 0 20px; max-width: 1020px; }
+  .wk-deal__tile { --c-bg: #382F3D; --c-fg: #fff; aspect-ratio: 5 / 7; border-radius: 22px; background: var(--c-bg); color: var(--c-fg); padding: 11px; min-height: 340px; container-type: inline-size; box-shadow: 0 2px 0 rgba(56,47,61,0.35), 0 14px 24px -14px rgba(56,47,61,0.55); display: grid; perspective: 700px; }
+  .wk-deal__in { border: 2px solid color-mix(in srgb, var(--c-fg) 55%, transparent); border-radius: 14px; padding: 16px 16px 14px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
+  .wk-deal__tile:has(.is-empty) .wk-deal__in { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c-fg) 10%, transparent) 0 8px, transparent 8px 16px); }
+  .wk-deal__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .wk-deal__deck { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.1em; text-transform: uppercase; overflow-wrap: break-word; }
+  .wk-deal__tile.is-locked { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .wk-deal__face { align-self: center; display: grid; gap: 10px; justify-items: center; }
+  .wk-deal__sub { margin: 0; text-align: center; font-size: 1.1rem; line-height: 1.35; opacity: 0.92; overflow-wrap: break-word; }
+  .wk-deal__card { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.3rem, 10cqw, 2.4rem); line-height: 1.15; overflow-wrap: break-word; hyphens: manual; }
+  .wk-deal__card.is-long { font-size: clamp(1.15rem, 7.5cqw, 1.8rem); }
+  .wk-deal__card.is-word-l { font-size: clamp(1.1rem, 8cqw, 2rem); }
+  .wk-deal__card.is-word-xl { font-size: clamp(1rem, 6cqw, 1.6rem); }
+  .wk-deal__card.is-empty { opacity: 0.6; font-size: 1.25rem; font-weight: 500; }
+  .wk-deal__acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .wk-deal__lock, .wk-deal__again { font: inherit; font-size: 0.95rem; font-weight: 600; color: inherit; background: transparent; border: 1.5px solid currentColor; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .wk-deal__again:disabled { opacity: 0.45; cursor: not-allowed; }
+  .wk-deal__lock:hover, .wk-deal__again:hover { background: color-mix(in srgb, var(--c-fg) 14%, transparent); }
+  .wk-deal__lock:focus-visible, .wk-deal__again:focus-visible { outline: 3px solid var(--c-fg); outline-offset: 2px; }
+  .wk-deal__tile.is-dealt .wk-deal__in { animation: wk-deal-flip 0.38s ease-out; }
+  @keyframes wk-deal-flip { from { transform: rotateY(90deg); opacity: 0.4; } to { transform: rotateY(0); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .wk-deal__tile.is-dealt .wk-deal__in { animation: none; } }
+  .wk-deal__go { cursor: pointer; }
+  .wk-blkcols { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 36px; }
+  @media (min-width: 760px) { .wk-blkcols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-blkcols > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  .wk-custom .wk-feedback { border-radius: 22px; margin-top: 32px; overflow: hidden; }
+  .wk-custom .wk-feedback__inner { width: auto; margin: 0; padding: 28px 24px 32px; }
+  .wk-promo { --c-bg: #382F3D; --c-fg: #fff; margin: 22px 0 4px; background: var(--c-bg); color: var(--c-fg); border-radius: 22px; padding: 26px; display: flex; flex-wrap: wrap; gap: 22px; align-items: center; justify-content: space-between; box-shadow: 0 2px 0 rgba(56,47,61,0.35), 0 14px 24px -14px rgba(56,47,61,0.55); }
+  .wk-promo__text { flex: 1 1 240px; display: grid; gap: 12px; justify-items: start; min-width: 0; }
+  .wk-promo__title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; overflow-wrap: break-word; }
+  .wk-promo__body { margin: 0; font-size: 1.05rem; line-height: 1.5; white-space: pre-line; overflow-wrap: break-word; }
+  .wk-promo__btn { display: inline-block; font-weight: 700; padding: 10px 20px; border-radius: 999px; border: 2px solid currentColor; color: inherit; text-decoration: none; }
+  .wk-promo__btn:hover { background: color-mix(in srgb, var(--c-fg) 16%, transparent); }
+  .wk-promo__btn:focus-visible { outline: 3px solid var(--c-fg); outline-offset: 3px; }
+  .wk-promo__qr { margin: 0; display: grid; gap: 8px; justify-items: center; text-align: center; font-weight: 600; font-size: 0.95rem; max-width: 190px; }
+  .wk-promo__qr img { display: block; width: 168px; height: 168px; background: #fff; padding: 10px; border-radius: 14px; box-sizing: content-box; }
   .wk-hero { padding: 28px 0 4px; }
   .wk-hero__title { font-family: var(--font-display); font-size: clamp(2.1rem, 7vw, 3.6rem); line-height: 1.04; letter-spacing: -0.02em; margin: 0 0 10px; }
   .wk-hero__lead { font-size: 1.2rem; line-height: 1.4; margin: 0 0 14px; max-width: 60ch; }
@@ -955,15 +1003,23 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
 
 <script>
   import { loadQrCodeModule, resetQrCodeModule } from "../lib/qrCodeLoader";
+  import { renderTeacherQuestions, collectTeacherAnswers } from "../lib/customTeacherForm";
+  import type { TeacherFormConfig, Block, CardDeck } from "../lib/workshopTypeConfig";
+  import { deckColor } from "../lib/deckColors";
 
   type Phase = { id: string; title: string; short?: string; minutes: number; summary: string; say: string };
   type Workshop = { code: string; schoolName: string; workshopDate: string | null; teams: number };
+  // A custom workshop type, as GET /api/workshop returns it (config is checked server-side by workshopTypeConfig.ts).
+  type WorkshopTypeInfo = {
+    id: string; name: string; slides?: number; v?: number;
+    config: { title?: string; phases: { title: string; short?: string; minutes: number }[]; clockFromSlide: number; anchors: Record<string, number>; teacherForm?: TeacherFormConfig; blocks?: Block[]; cardDecks?: CardDeck[] };
+  };
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
   const $$ = <T extends HTMLElement>(sel: string) => Array.from(document.querySelectorAll(sel)) as T[];
 
   const phases: Phase[] = JSON.parse($("#wk-phases").textContent || "[]");
-  const TOTAL_MS = phases.reduce((n, p) => n + p.minutes * 60000, 0);
+  let TOTAL_MS = phases.reduce((n, p) => n + p.minutes * 60000, 0);
 
   // ---------------------------------------------------------------- gate
   const gate = $("[data-wk-gate]");
@@ -989,9 +1045,10 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   let currentWorkshop: Workshop | null = null;
   let facilitatorKey = "";
 
-  function openHub(w: Workshop, role: "student" | "facilitator") {
+  function openHub(w: Workshop, role: "student" | "facilitator", type?: WorkshopTypeInfo | null) {
     isFacilitator = role === "facilitator";
     currentWorkshop = w;
+    if (type) applyType(type, w);
     gate.hidden = true;
     hub.hidden = false;
     $("[data-wk-meta]").hidden = false;
@@ -1018,7 +1075,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     try {
       const res = await fetch(`/api/workshop?${param}=${encodeURIComponent(sent)}`, { headers: { Accept: "application/json" } });
       if (res.ok) {
-        const data = (await res.json()) as { role: "student" | "facilitator"; workshop: Workshop };
+        const data = (await res.json()) as { role: "student" | "facilitator"; workshop: Workshop; type?: WorkshopTypeInfo };
         // Keep whichever link opened the page, so a refresh lands in the same place.
         // A typed /workshop-NAME link already says everything, so its address is left alone.
         if (!keepUrl) {
@@ -1028,7 +1085,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           history.replaceState(null, "", url.toString());
         }
         if (kind === "key" && data.role === "facilitator") facilitatorKey = sent;
-        openHub(data.workshop, data.role === "facilitator" ? "facilitator" : "student");
+        openHub(data.workshop, data.role === "facilitator" ? "facilitator" : "student", data.type);
         return;
       }
       if (res.status === 404) showGateMessage(kind === "key" ? "That facilitator link isn't valid. Check you copied all of it." : "We can't find that code. Check it and try again.");
@@ -1407,30 +1464,50 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   const tfbError = $("[data-wk-tfb-error]");
   const tfbSubmit = $<HTMLButtonElement>("[data-wk-tfb-submit]");
   let tfbSubmissionId = newSubmissionId();
+  // A workshop type can bring its own teacher questions; applyType() sets this and draws them in place of the standard ones.
+  let tfbCustom: TeacherFormConfig | null = null;
+  function useCustomTeacherForm(f: TeacherFormConfig) {
+    tfbCustom = f;
+    tfbForm.querySelectorAll<HTMLElement>(":scope > .wk-tfb__q").forEach((q) => { q.hidden = true; });
+    const host = $("[data-wk-tfb-custom]");
+    renderTeacherQuestions(host, f, "tfbq", { q: "wk-tfb__q", label: "wk-tfb__label", hint: "wk-tfb__hint", choices: "wk-tfb__choices", choice: "wk-tfb__choice" });
+    host.hidden = false;
+    if (f.title) $("[data-wk-tfb-title]").textContent = f.title;
+    if (f.intro) $("[data-wk-tfb-lead]").textContent = f.intro;
+  }
   const tfbMessage = (text: string) => { tfbError.textContent = text; tfbError.hidden = !text; };
   const tfbRadio = (name: string) => (tfbForm.querySelector(`input[name="${name}"]:checked`) as HTMLInputElement | null)?.value ?? "";
   tfbForm.addEventListener("input", () => tfbMessage(""));
   tfbForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     tfbMessage("");
-    const engagement = tfbRadio("tfb-engagement");
-    const appropriate = tfbRadio("tfb-appropriate");
-    const recommend = tfbRadio("tfb-recommend");
-    if (!engagement) { tfbMessage("Please answer question 1."); return; }
-    if (!appropriate) { tfbMessage("Please answer question 3."); return; }
-    if (!recommend) { tfbMessage("Please answer question 6."); return; }
-    const observed = [...tfbForm.querySelectorAll<HTMLInputElement>('input[name="tfb-observed"]:checked')].map((i) => i.value);
-    const val = (name: string) => (tfbForm.querySelector(`[name="${name}"]`) as HTMLTextAreaElement).value.trim();
+    let payload: Record<string, unknown>;
+    if (tfbCustom) {
+      const got = collectTeacherAnswers($("[data-wk-tfb-custom]"), tfbCustom, "tfbq");
+      if ("error" in got) { tfbMessage(got.error); return; }
+      if (!Object.keys(got.answers).length) { tfbMessage("Answer at least one question before sending."); return; }
+      payload = { kind: "teacher", key: facilitatorKey, submissionId: tfbSubmissionId, answers: got.answers };
+    } else {
+      const engagement = tfbRadio("tfb-engagement");
+      const appropriate = tfbRadio("tfb-appropriate");
+      const recommend = tfbRadio("tfb-recommend");
+      if (!engagement) { tfbMessage("Please answer question 1."); return; }
+      if (!appropriate) { tfbMessage("Please answer question 3."); return; }
+      if (!recommend) { tfbMessage("Please answer question 6."); return; }
+      const observed = [...tfbForm.querySelectorAll<HTMLInputElement>('input[name="tfb-observed"]:checked')].map((i) => i.value);
+      const val = (name: string) => (tfbForm.querySelector(`[name="${name}"]`) as HTMLTextAreaElement).value.trim();
+      payload = {
+        kind: "teacher", key: facilitatorKey, submissionId: tfbSubmissionId, engagement, observed, appropriate,
+        valuable: val("tfb-valuable"), improve: val("tfb-improve"), recommend,
+      };
+    }
     tfbSubmit.disabled = true;
     tfbSubmit.textContent = "Sending…";
     try {
       const res = await fetch("/api/workshop", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          kind: "teacher", key: facilitatorKey, submissionId: tfbSubmissionId, engagement, observed, appropriate,
-          valuable: val("tfb-valuable"), improve: val("tfb-improve"), recommend,
-        }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         tfbForm.hidden = true;
@@ -1440,7 +1517,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       }
       if (res.status === 410) tfbMessage("This workshop has been switched off, so feedback is closed.");
       else if (res.status === 429) tfbMessage("Too many tries. Wait a moment and try again.");
-      else if (res.status === 400) tfbMessage("Something is missing. Check questions 1, 3 and 6, then try again.");
+      else if (res.status === 400) tfbMessage(tfbCustom ? "Something is missing. Check the required questions, then try again." : "Something is missing. Check questions 1, 3 and 6, then try again.");
       else tfbMessage((await devDetail(res)) || "We couldn't send that. Check your connection and try again.");
     } catch {
       tfbMessage("We couldn't send that. Check your connection and try again.");
@@ -1463,6 +1540,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   // more than one clock. If the projector window can't find a controller it runs on its own.
   type DeckCfg = {
     count: number; base: string; notesUrl: string; anchors: Record<string, number>; clockFromSlide: number; qr: QrCfg[];
+    /** A workshop type's own deck: images and notes come from the database, not from the built-in files. */
+    typed?: boolean; srcFor?: (n: number) => string;
   };
   type Box = { x: number; y: number; w: number; h: number };
   type QrKind = "student" | "feedback" | "teacher";
@@ -1486,7 +1565,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   const clockEl = $("[data-wk-clock]");
   const projClock = $("[data-wk-proj-clock]");
   const toggleBtn = $<HTMLButtonElement>("[data-wk-toggle]");
-  const runItems = $$<HTMLButtonElement>("[data-wk-jump]");
+  const runItems = () => $$<HTMLButtonElement>("[data-wk-jump]");
   const proj = $("[data-wk-proj]");
   const clockView = $("[data-wk-clockview]");
   const stages = $$("[data-wk-stage]");
@@ -1497,7 +1576,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   };
   const pad2 = (n: number) => String(n).padStart(2, "0");
-  const slideSrc = (n: number) => `${deckCfg.base}${pad2(n)}.webp`;
+  const slideSrc = (n: number) => (deckCfg.srcFor ? deckCfg.srcFor(n) : `${deckCfg.base}${pad2(n)}.webp`);
 
   function beep() {
     if (!audio) return;
@@ -1692,6 +1771,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
 
   let deckBroken = false;
   function paintStage(st: HTMLElement) {
+    if (!deckCfg.count) return; // a workshop type without slides: nothing to draw
     const img = st.querySelector<HTMLImageElement>("[data-wk-stage-img]")!;
     const src = slideSrc(slide);
     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
@@ -1724,15 +1804,16 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   }
 
   async function loadNotes() {
-    if (slideNotes.length) return;
+    if (slideNotes.length || !deckCfg.count) return;
     try {
       const res = await fetch(deckCfg.notesUrl);
       if (res.ok) slideNotes = ((await res.json()) as { slides: SlideNote[] }).slides;
     } catch { /* notes are a nice-to-have */ }
     slideNotes.forEach((n) => { n.base = n.notes; });
     render();
-    // Notes the facilitators have edited replace the deck's notes for those slides.
-    if (facilitatorKey) {
+    // Notes the facilitators have edited replace the deck's notes for those slides. (A workshop type keeps its
+    // notes on its own slides, so there is nothing to overlay.)
+    if (facilitatorKey && !deckCfg.typed) {
       try {
         const res = await fetch(`/api/workshop?key=${encodeURIComponent(facilitatorKey)}&notes=1`, { headers: { Accept: "application/json" } });
         if (res.ok) {
@@ -1774,7 +1855,10 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       });
       if (!res.ok) { notesMsg.textContent = res.status === 410 ? "This workshop has finished, so notes can't be changed." : (await devDetail(res)) || "Couldn't save. Check your connection and try again."; return false; }
       const n = slideNotes[slideNo - 1];
-      if (n) {
+      if (n && deckCfg.typed) {
+        // A workshop type's notes are simply its notes: saving replaces them, and there is no "deck version" to restore.
+        n.notes = (text || "").trim(); n.base = n.notes; n.edited = false;
+      } else if (n) {
         if (text && text.trim() && text.trim() !== (n.base ?? "")) { n.notes = text.trim(); n.edited = true; }
         else { n.notes = n.base ?? ""; n.edited = false; }
       }
@@ -1821,6 +1905,303 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     };
     next();
   }
+  // ----- a booking that runs a custom workshop type
+  // Swaps in the type's phases and deck settings (before anything is drawn), restarts the countdown, rebuilds
+  // the run of show, and replaces the school workshop's participant page with one built from the type.
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  // The participant page of a workshop type: the blocks the team built in Admin, top to bottom. With none, a heading and the plan.
+  function renderBlocks(type: WorkshopTypeInfo): HTMLElement[] {
+    const cfg = type.config;
+    const blocks: Block[] = cfg.blocks && cfg.blocks.length
+      ? cfg.blocks
+      : [{ id: "h", type: "heading", title: cfg.title || type.name }, { id: "p", type: "plan" }];
+    const decks = new Map((cfg.cardDecks || []).map((d) => [d.id, d]));
+    let firstHeading = true;
+    const section = (b: Block, title?: string) => {
+      const s = el("section", "wk-blk");
+      if (title) s.append(el("h2", "wk-h2", title));
+      return s;
+    };
+    const build = (b: Block): HTMLElement => {
+      if (b.type === "heading") {
+        const hero = el("div", firstHeading ? "wk-hero" : "wk-blk");
+        if (firstHeading) hero.append(el("p", "wk-eyebrow", "Today's workshop"), el("h1", "wk-hero__title", b.title));
+        else hero.append(el("h2", "wk-h2", b.title));
+        if (b.intro) hero.append(el("p", firstHeading ? "wk-hero__lead" : "wk-blk__text", b.intro));
+        firstHeading = false;
+        return hero;
+      }
+      if (b.type === "plan") {
+        const plan = el("section", "wk-plan-band");
+        plan.append(el("h2", "wk-h2", b.title || "Plan for the session"));
+        plan.append(el("p", "wk-blk__text", `${TOTAL_MS / 60000} minutes in all`));
+        const list = el("ol", "wk-mini");
+        phases.forEach((p, i) => {
+          const li = el("li", `wk-mini__item wk-mini__item--${i % 2}`);
+          li.style.setProperty("--min", String(p.minutes));
+          li.append(el("span", "wk-mini__num", String(i + 1)), el("span", "wk-mini__title", p.title), el("span", "wk-mini__min", `${p.minutes} min`));
+          list.append(li);
+        });
+        plan.append(list);
+        return plan;
+      }
+      if (b.type === "constraints") {
+        const s = section(b, b.title || "Constraints");
+        const ul = el("ul", "wk-blk__list");
+        b.items.forEach((t) => ul.append(el("li", "", t)));
+        s.append(ul);
+        return s;
+      }
+      if (b.type === "text") {
+        const s = section(b, b.title);
+        b.body.split(/\n{2,}/).forEach((para) => s.append(el("p", "wk-blk__text", para)));
+        return s;
+      }
+      if (b.type === "links") {
+        const s = section(b, b.title || "Links");
+        const ul = el("ul", "wk-blk__list wk-blk__list--links");
+        b.items.forEach((it) => {
+          const a = el("a", "wk-link", it.label);
+          a.href = it.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+          const li = el("li"); li.append(a); ul.append(li);
+        });
+        s.append(ul);
+        return s;
+      }
+      if (b.type === "image") {
+        const fig = el("figure", "wk-blk wk-blk__fig");
+        const img = el("img");
+        img.src = b.url; img.alt = b.alt; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+        fig.append(img);
+        if (b.caption) fig.append(el("figcaption", "", b.caption));
+        return fig;
+      }
+      if (b.type === "feedback") {
+        // the page's own anonymous feedback form (the same one the school workshop uses), moved in here and shown
+        const band = document.querySelector<HTMLElement>("[data-wk-feedback]");
+        if (!band) return el("div");
+        band.style.display = "";
+        const h = band.querySelector("#wk-fb-h");
+        if (h && b.title) h.textContent = b.title;
+        const lead = band.querySelector(".wk-feedback__lead");
+        if (lead && b.intro) lead.textContent = b.intro;
+        return band;
+      }
+      if (b.type === "promo") {
+        const col = deckColor(b.color);
+        const card = el("section", "wk-promo");
+        card.style.setProperty("--c-bg", col.bg);
+        card.style.setProperty("--c-fg", col.fg);
+        const txt = el("div", "wk-promo__text");
+        txt.append(el("h2", "wk-promo__title", b.title));
+        if (b.body) txt.append(el("p", "wk-promo__body", b.body));
+        const url = b.url;
+        if (url && b.buttonLabel) {
+          const a = el("a", "wk-promo__btn", b.buttonLabel);
+          a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+          txt.append(a);
+        }
+        card.append(txt);
+        if (url && b.showQr) {
+          // a QR code of the link, drawn in the browser; it only appears once it is ready (the button still works without it)
+          const fig = el("figure", "wk-promo__qr");
+          fig.hidden = true;
+          const img = el("img");
+          img.alt = `QR code for ${url}`; img.width = 168; img.height = 168;
+          fig.append(img);
+          if (b.qrNote) fig.append(el("figcaption", "", b.qrNote));
+          card.append(fig);
+          loadQrCodeModule().then(async (mod) => {
+            const toDataURL: (t: string, o: any) => Promise<string> = mod.toDataURL || mod.default?.toDataURL;
+            img.src = await toDataURL(url, { width: 480, margin: 1, errorCorrectionLevel: "M" });
+            fig.hidden = false;
+          }).catch(() => resetQrCodeModule());
+        }
+        return card;
+      }
+      // prompt cards: a Shuffle button deals one random card from each deck; a deck can be locked to keep its card
+      const s = section(b, b.title || "Prompt cards");
+      if (b.intro) s.append(el("p", "wk-blk__text", b.intro));
+      const used = b.deckIds.map((id) => decks.get(id)).filter((d): d is CardDeck => !!d);
+      const grid = el("div", "wk-deal");
+      const state = used.map(() => ({ card: "", sub: "", locked: false }));
+      // each deck is dealt like a real pile: every card comes up once before any repeats, and the next card is never the one just shown
+      const piles: number[][] = used.map(() => []);
+      const lastIdx: number[] = used.map(() => -1);
+      const nextIndex = (i: number): number => {
+        const n = used[i].cards.length;
+        if (!piles[i].length) {
+          const order = Array.from({ length: n }, (_, k) => k);
+          for (let k = n - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+          if (n > 1 && order[order.length - 1] === lastIdx[i]) order.unshift(order.pop() as number);
+          piles[i] = order;
+        }
+        const idx = piles[i].pop() as number;
+        lastIdx[i] = idx;
+        return idx;
+      };
+      const cardOf = (c: string | { text: string; subtitle?: string; color?: string }) => (typeof c === "string" ? { text: c, subtitle: undefined, color: undefined } : c);
+      const tiles = used.map((d, i) => {
+        const tile = el("div", "wk-deal__tile");
+        const col = deckColor(d.color);
+        tile.style.setProperty("--c-bg", col.bg);
+        tile.style.setProperty("--c-fg", col.fg);
+        const inner = el("div", "wk-deal__in");
+        const top = el("div", "wk-deal__top");
+        top.append(el("p", "wk-deal__deck", d.name));
+        const text = el("p", "wk-deal__card", "Tap Shuffle");
+        text.classList.add("is-empty");
+        const sub = el("p", "wk-deal__sub");
+        sub.hidden = true;
+        const face = el("div", "wk-deal__face");
+        face.append(text, sub);
+        const lock = el("button", "wk-deal__lock", "Lock this card");
+        lock.type = "button"; lock.setAttribute("aria-pressed", "false");
+        const again = el("button", "wk-deal__again", "Draw again");
+        again.type = "button";
+        again.addEventListener("click", () => { dealOne(i); announce(); });
+        const acts = el("div", "wk-deal__acts");
+        acts.hidden = true;
+        acts.append(again, lock);
+        lock.addEventListener("click", () => {
+          state[i].locked = !state[i].locked;
+          lock.setAttribute("aria-pressed", String(state[i].locked));
+          lock.textContent = state[i].locked ? "Locked · Unlock" : "Lock this card";
+          tile.classList.toggle("is-locked", state[i].locked);
+          again.disabled = state[i].locked;
+        });
+        inner.append(top, face, acts);
+        tile.append(inner);
+        grid.append(tile);
+        return { tile, text, sub, acts, again };
+      });
+      const shuffle = el("button", "btn btn-filled wk-deal__go", "Shuffle");
+      shuffle.type = "button";
+      const live = el("p", "wk-visually-hidden");
+      live.setAttribute("role", "status");
+      // The heading starts as big as the card allows, then steps down just enough for its widest word to sit on one line (never breaking a word).
+      // If the card isn't on screen yet (a hidden tab) it can't be measured, so the length classes size it instead.
+      const probe = el("span");
+      probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0";
+      const fitHeading = (node: HTMLElement) => {
+        node.style.fontSize = "";
+        const avail = node.clientWidth;
+        if (!avail) return;
+        node.classList.remove("is-word-l", "is-word-xl");
+        const cs = getComputedStyle(node);
+        probe.style.font = cs.font;
+        document.body.append(probe);
+        let widest = 0;
+        for (const w of (node.textContent || "").split(/\s+/)) { probe.textContent = w; widest = Math.max(widest, probe.getBoundingClientRect().width); }
+        probe.remove();
+        if (widest > avail) node.style.fontSize = `${Math.max(14, Math.floor(parseFloat(cs.fontSize) * (avail / widest) * 0.97))}px`;
+      };
+      window.addEventListener("resize", () => tiles.forEach((t) => { if (!t.text.classList.contains("is-empty")) fitHeading(t.text); }));
+      const dealOne = (i: number) => {
+        const d = used[i];
+        if (state[i].locked) return;
+        const drawn = cardOf(d.cards[nextIndex(i)]);
+        const pick = drawn.text;
+        state[i].card = pick;
+        state[i].sub = drawn.subtitle || "";
+        // a card can have its own colour; otherwise it uses the deck's
+        const col = deckColor(drawn.color ?? d.color);
+        tiles[i].tile.style.setProperty("--c-bg", col.bg);
+        tiles[i].tile.style.setProperty("--c-fg", col.fg);
+        tiles[i].text.textContent = pick;
+        tiles[i].sub.textContent = drawn.subtitle || "";
+        tiles[i].sub.hidden = !drawn.subtitle;
+        tiles[i].text.classList.toggle("is-long", pick.length > 28);
+        // a long single word has to fit on one line, so the heading steps down for it (CSS sizes are relative to the card's width)
+        const longest = Math.max(...pick.split(/\s+/).map((w) => w.length));
+        tiles[i].text.classList.toggle("is-word-l", longest >= 11 && longest < 15);
+        tiles[i].text.classList.toggle("is-word-xl", longest >= 15);
+        fitHeading(tiles[i].text);
+        tiles[i].text.classList.remove("is-empty");
+        // a quick flip as the card is dealt (skipped for people who ask for less motion, in CSS)
+        tiles[i].tile.classList.remove("is-dealt");
+        void tiles[i].tile.offsetWidth;
+        tiles[i].tile.classList.add("is-dealt");
+        tiles[i].acts.hidden = false;
+      };
+      const announce = () => {
+        live.textContent = used.map((d, i) => `${d.name}: ${state[i].card}${state[i].sub ? `, ${state[i].sub}` : ""}`).join(". ");
+      };
+      shuffle.addEventListener("click", () => {
+        used.forEach((_, i) => dealOne(i));
+        announce();
+      });
+      s.append(grid, shuffle, live);
+      return s;
+    };
+    // two half-width blocks in a row sit side by side; a lone half block, or a heading, plan or feedback block, takes the full width
+    const out: HTMLElement[] = [];
+    let cols: HTMLElement | null = null;
+    for (const b of blocks) {
+      const node = build(b);
+      const half = b.width === "half" && b.type !== "heading" && b.type !== "plan" && b.type !== "feedback";
+      if (half) {
+        if (!cols) { cols = el("div", "wk-blkcols"); out.push(cols); }
+        cols.append(node);
+      } else { cols = null; out.push(node); }
+    }
+    return out;
+  }
+  function applyType(type: WorkshopTypeInfo, w: Workshop) {
+    const cfg = type.config;
+    phases.splice(0, phases.length, ...cfg.phases.map((p, i) => ({ id: `p${i + 1}`, title: p.title, short: p.short, minutes: p.minutes, summary: "", say: "" })));
+    TOTAL_MS = phases.reduce((n, p) => n + p.minutes * 60000, 0);
+    deckCfg.count = type.slides ?? 0;
+    deckCfg.typed = true;
+    slideNotes = [];
+    if (deckCfg.count && facilitatorKey) {
+      const k = encodeURIComponent(facilitatorKey);
+      deckCfg.notesUrl = `/api/workshop?key=${k}&typeNotes=1`;
+      deckCfg.srcFor = (n) => `/api/workshop?key=${k}&slide=${n}&v=${type.v ?? 0}`;
+    } else {
+      deckCfg.count = 0; // the deck is for the facilitator link only
+    }
+    deckCfg.anchors = cfg.anchors || {};
+    deckCfg.clockFromSlide = cfg.clockFromSlide || 1;
+    deckCfg.qr = [];
+    idx = 0; running = false; finished = false; slide = 1;
+    remaining = phases[0].minutes * 60000;
+
+    // run of show (facilitator)
+    const run = $("[data-wk-run]");
+    run.replaceChildren(...phases.map((p, i) => {
+      const li = el("li");
+      const b = el("button", "wk-run__item");
+      b.dataset.wkJump = String(i);
+      const num = el("span", "wk-plan__num", String(i + 1));
+      const body = el("span", "wk-run__body");
+      const title = el("span", "wk-plan__title", `${p.title} `);
+      title.append(el("span", "wk-plan__min", `${p.minutes} min`));
+      body.append(title);
+      b.append(num, body);
+      li.append(b);
+      return li;
+    }));
+    const pres = document.querySelector<HTMLElement>(".wk-pres");
+    if (pres) pres.style.display = deckCfg.count ? "" : "none";
+
+    // participant page
+    const panel = $("#panel-participants");
+    Array.from(panel.children).forEach((c) => { if (!c.hasAttribute("data-wk-custom")) (c as HTMLElement).style.display = "none"; });
+    const box = $("[data-wk-custom]");
+    box.replaceChildren(...renderBlocks(type));
+    box.hidden = false;
+    document.title = `${cfg.title || type.name} | Unstitch`;
+    if (cfg.teacherForm) useCustomTeacherForm(cfg.teacherForm);
+    void w;
+    render();
+  }
+
   function onFacilitatorReady(wantProjector: boolean) {
     if (!isFacilitator || deckReady) return;
     deckReady = true;
@@ -1856,7 +2237,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     toggleBtn.disabled = finished;
     ($("[data-wk-prev]") as HTMLButtonElement).disabled = idx === 0;
     ($("[data-wk-next]") as HTMLButtonElement).disabled = idx === phases.length - 1;
-    runItems.forEach((b, i) => {
+    runItems().forEach((b, i) => {
       b.classList.toggle("is-current", i === idx);
       b.classList.toggle("is-done", i < idx);
       if (i === idx) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
@@ -1884,14 +2265,14 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     // slides, notes and the facilitator's slide controls
     if (deckReady) stages.forEach(paintStage); // students never fetch a slide
     const meta = slideNotes[slide - 1];
-    $("[data-wk-slide-where]").textContent = `Slide ${slide} of ${deckCfg.count}${meta?.title ? ` · ${meta.title}` : ""}`;
+    $("[data-wk-slide-where]").textContent = `Slide ${slide} of ${deckCfg.count}${meta?.title && !deckCfg.typed ? ` · ${meta.title}` : ""}`;
     if (editingSlide && editingSlide !== slide) closeNotesEditor(); // moved on to another slide
     notesBox.textContent = meta ? meta.notes || "No notes for this slide." : slideNotes.length ? "" : "Loading notes…";
     $("[data-wk-notes-edited]").hidden = !meta?.edited;
     notesResetBtn.hidden = !meta?.edited;
     notesEditBtn.disabled = !meta || !facilitatorKey;
     const following = slideNotes[slide];
-    $("[data-wk-slide-next-title]").textContent = following ? `Next: slide ${slide + 1}, ${following.title}` : slide >= deckCfg.count ? "Last slide" : "";
+    $("[data-wk-slide-next-title]").textContent = following ? `Next: slide ${slide + 1}${deckCfg.typed ? "" : `, ${following.title}`}` : slide >= deckCfg.count ? "Last slide" : "";
     ($("[data-wk-slide-prev]") as HTMLButtonElement).disabled = slide <= 1;
     ($("[data-wk-slide-next]") as HTMLButtonElement).disabled = slide >= deckCfg.count;
 
@@ -1918,7 +2299,10 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   $("[data-wk-reset]").addEventListener("click", () => {
     if (idx === 0 && !running && remaining === phases[0].minutes * 60000 && slide === 1 || window.confirm("Reset the countdown and the slides to the start?")) { goTo(0, false); slide = 1; render(); }
   });
-  runItems.forEach((b) => b.addEventListener("click", () => goTo(Number(b.dataset.wkJump), false)));
+  $("[data-wk-run]").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-wk-jump]");
+    if (b) goTo(Number(b.dataset.wkJump), false);
+  });
   setInterval(tick, 250);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { tick(); if (running) holdScreenAwake(); } });
   render();
@@ -1938,6 +2322,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   function openProjector(fullscreen = true) {
     proj.hidden = false;
     document.body.style.overflow = "hidden";
+    if (!deckCfg.count) setClockView(true); // no slides: show the big clock
     primeAudio();
     if (fullscreen) (proj.requestFullscreen?.() as Promise<void> | undefined)?.catch?.(() => {});
     $<HTMLButtonElement>("[data-wk-proj-close]").focus({ preventScroll: true });

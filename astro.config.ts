@@ -57,6 +57,7 @@ const API_ROUTES: Record<string, string> = {
   '/api/admin/objects': './src/server/admin/objects.ts',
   '/api/workshop': './src/server/workshop.ts',
   '/api/admin/workshops': './src/server/admin/workshops.ts',
+  '/api/admin/workshop-types': './src/server/admin/workshop-types.ts',
   '/api/order-lookup-request': './src/server/order-lookup-request.ts',
   '/api/order-lookup': './src/server/order-lookup.ts',
   '/api/order-lookup-by-number': './src/server/order-lookup-by-number.ts',
