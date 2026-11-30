@@ -748,7 +748,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <h3 style="margin: 0;">Workshop types</h3>
           <div class="admin__panel-header-actions"><button id="wt-new" class="btn-primary btn-primary--small">+ New workshop type</button></div>
         </div>
-        <p class="admin-muted">A workshop type is a reusable template: the phases and minutes for the timer, the slide deck with speaker notes, and (soon) the participant page. Each booking picks one in its form. A booking with no type runs the built-in school workshop, exactly as before.</p>
+        <p class="admin-muted">A workshop type is a reusable template: the phases and minutes for the timer, the slide deck with speaker notes, the participant page (blocks and Shuffle prompt cards) and the teacher feedback form. Each booking picks one in its form. A booking with no type runs the built-in school workshop, exactly as before.</p>
         <div id="wt-list"></div>
         <div id="wt-detail" hidden style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #e8e5df;">
           <h4 id="wt-heading" style="margin: 0 0 10px;">New workshop type</h4>
@@ -781,6 +781,26 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <label style="margin-top: 10px;">When a slide starts a phase <span class="admin-muted">(optional; set it on each slide above, or one per line here, like <code>16 = 2</code>: reaching slide 16 moves the countdown to phase 2. It only moves forward. Press Save workshop type to keep it.)</span>
             <textarea id="wt-anchors" rows="3" placeholder="1 = 1&#10;16 = 2"></textarea>
           </label>
+          <h4 style="margin: 18px 0 6px;">Participant page</h4>
+          <p class="admin-muted" style="margin: 0 0 8px;">What students (and the Participants tab) see, built from blocks that stack top to bottom. With no blocks the page is the heading and the plan.</p>
+          <div id="wt-blocks" style="display: grid; gap: 10px;"></div>
+          <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap;">
+            <select id="wt-block-type" aria-label="Block type">
+              <option value="heading">Heading and intro</option>
+              <option value="plan">Plan (from the timer phases)</option>
+              <option value="constraints">Constraints list</option>
+              <option value="cards">Prompt cards (Shuffle)</option>
+              <option value="links">Links</option>
+              <option value="text">Free text</option>
+              <option value="image">Image (from a web address)</option>
+            </select>
+            <button type="button" id="wt-block-add" class="btn-ghost btn-ghost--small">+ Add block</button>
+          </div>
+          <h4 style="margin: 18px 0 6px;">Prompt-card decks</h4>
+          <p class="admin-muted" style="margin: 0 0 8px;">A deck is a list of prompts. Add a "Prompt cards" block above and tick the decks it should show: participants tap Shuffle to deal one random card from each deck, and can lock a card they like.</p>
+          <div id="wt-decks" style="display: grid; gap: 10px;"></div>
+          <div style="margin-top: 8px;"><button type="button" id="wt-deck-add" class="btn-ghost btn-ghost--small">+ Add card deck</button></div>
+
           <h4 style="margin: 18px 0 6px;">Teacher feedback form</h4>
           <label style="display: flex; gap: 8px; align-items: center; font-weight: 500;"><input id="wt-tf-on" type="checkbox" style="width: auto;" /> Use this type's own teacher questions <span class="admin-muted">(off = the standard school workshop questions)</span></label>
           <div id="wt-tf" hidden style="margin-top: 8px;">
@@ -3404,7 +3424,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   type AdminPhase = { title: string; short?: string; minutes: number };
   type AdminType = {
     id: string; name: string; bookings: number; slides: number; slideInfo: { n: number; notes: string; v: number }[];
-    config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: unknown[]; cardDecks: unknown[]; teacherForm?: AdminTeacherForm };
+    config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: any[]; cardDecks: any[]; teacherForm?: AdminTeacherForm };
   };
   type AdminTeacherQuestion = { key: string; label: string; kind: "single" | "multi" | "text" | "scale"; hint?: string; choices: string[]; low?: string; high?: string; required: boolean };
   type AdminTeacherForm = { title?: string; intro?: string; questions: AdminTeacherQuestion[] };
@@ -3414,6 +3434,12 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   let phasesDraft: AdminPhase[] = [];
   let slidesDraft: { n: number; notes: string; v: number }[] = [];
   let tfDraft: AdminTeacherQuestion[] = [];
+  // ----- page blocks and card decks (drafts keep list fields as the text being typed)
+  type BlockType = "heading" | "plan" | "constraints" | "cards" | "links" | "text" | "image";
+  type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[] };
+  type DeckDraft = { id: string; name: string; cards: string };
+  let blocksDraft: BlockDraft[] = [];
+  let decksDraft: DeckDraft[] = [];
 
   function fillTypeDropdown() {
     const sel = wkEl<HTMLSelectElement>("wk-type");
@@ -3580,6 +3606,85 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     return false;
   }
 
+  // ----- the participant page
+  const newId = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const BLOCK_NAMES: Record<BlockType, string> = { heading: "Heading and intro", plan: "Plan", constraints: "Constraints list", cards: "Prompt cards (Shuffle)", links: "Links", text: "Free text", image: "Image" };
+  const blankBlock = (type: BlockType): BlockDraft => ({ id: newId("b"), type, title: "", intro: "", text: "", url: "", alt: "", caption: "", deckIds: [] });
+
+  function blockDraftFromConfig(b: any): BlockDraft {
+    const d = blankBlock(b.type);
+    d.id = b.id; d.title = b.title ?? ""; d.intro = b.intro ?? ""; d.url = b.url ?? ""; d.alt = b.alt ?? ""; d.caption = b.caption ?? ""; d.deckIds = [...(b.deckIds ?? [])];
+    if (b.type === "constraints") d.text = (b.items as string[]).join("\n");
+    if (b.type === "links") d.text = (b.items as { label: string; url: string }[]).map((x) => `${x.label} | ${x.url}`).join("\n");
+    if (b.type === "text") d.text = b.body ?? "";
+    return d;
+  }
+
+  const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
+  function renderPageEditor(which: "all" | "blocks" = "all") {
+    const field = (i: number, f: string, label: string, value: string, ph = "", max = 200) => `<input type="text" data-bk-f="${f}" data-i="${i}" value="${esc(value)}" maxlength="${max}" placeholder="${esc(ph || label)}" aria-label="${esc(label)}" />`;
+    const area = (i: number, f: string, label: string, value: string, ph: string, rows = 3) => `<textarea data-bk-f="${f}" data-i="${i}" rows="${rows}" placeholder="${esc(ph)}" aria-label="${esc(label)}">${esc(value)}</textarea>`;
+    const blocksHtml = () => blocksDraft.length
+      ? blocksDraft.map((b, i) => {
+          let body = "";
+          if (b.type === "heading") body = field(i, "title", "Heading", b.title, "Heading (required)", 120) + area(i, "intro", "Intro", b.intro, "Short introduction (optional)", 2);
+          else if (b.type === "plan") body = field(i, "title", "Title", b.title, 'Title (blank = "Plan for the session")', 80);
+          else if (b.type === "constraints") body = field(i, "title", "Title", b.title, 'Title (blank = "Constraints")', 80) + area(i, "text", "Constraints", b.text, "One constraint per line", 4);
+          else if (b.type === "cards") body = field(i, "title", "Title", b.title, 'Title (blank = "Prompt cards")', 80) + field(i, "intro", "Intro", b.intro, "Short intro (optional)", 300)
+            + (decksDraft.length ? `<div style="display: flex; gap: 12px; flex-wrap: wrap;">${decksDraft.map((d) => `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-deck="${esc(d.id)}" data-i="${i}" ${b.deckIds.includes(d.id) ? "checked" : ""} style="width: auto;" /> ${esc(d.name.trim() || "Untitled deck")}</label>`).join("")}</div>` : `<p class="admin-muted" style="margin: 0;">Add a card deck below first, then tick it here.</p>`);
+          else if (b.type === "links") body = field(i, "title", "Title", b.title, 'Title (blank = "Links")', 80) + area(i, "text", "Links", b.text, "One per line: Label | https://example.com", 3);
+          else if (b.type === "text") body = field(i, "title", "Title", b.title, "Title (optional)", 80) + area(i, "text", "Text", b.text, "Text (leave a blank line between paragraphs)", 4);
+          else body = field(i, "url", "Image address", b.url, "https://… address of the image", 500) + field(i, "alt", "Description", b.alt, "Describe the image (required)", 200) + field(i, "caption", "Caption", b.caption, "Caption (optional)", 200);
+          return `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><strong>${i + 1}. ${BLOCK_NAMES[b.type]}</strong>
+              <span style="white-space: nowrap;"><button type="button" class="btn-ghost btn-ghost--small" data-bk-move="-1" data-i="${i}" aria-label="Move block up" ${i === 0 ? "disabled" : ""}>&uarr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-bk-move="1" data-i="${i}" aria-label="Move block down" ${i === blocksDraft.length - 1 ? "disabled" : ""}>&darr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-bk-remove="${i}" aria-label="Remove block">&times;</button></span></div>
+            ${body}</div>`;
+        }).join("")
+      : `<p class="admin-muted" style="margin: 0;">No blocks yet: the page shows the heading and the plan.</p>`;
+    wkEl("wt-blocks").innerHTML = blocksHtml();
+    if (which === "blocks") return;
+
+    wkEl("wt-decks").innerHTML = decksDraft.length
+      ? decksDraft.map((d, i) => `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;"><input type="text" data-dk-f="name" data-i="${i}" value="${esc(d.name)}" maxlength="60" placeholder="Deck name, e.g. Material" aria-label="Deck ${i + 1} name" /><button type="button" class="btn-ghost btn-ghost--small" data-dk-remove="${i}" aria-label="Remove deck">&times;</button></div>
+          <textarea data-dk-f="cards" data-i="${i}" rows="4" placeholder="One card per line" aria-label="Deck ${i + 1} cards">${esc(d.cards)}</textarea>
+          <span class="admin-muted" data-dk-count="${i}">${lines(d.cards).length} card${lines(d.cards).length === 1 ? "" : "s"}</span></div>`).join("")
+      : `<p class="admin-muted" style="margin: 0;">No decks yet.</p>`;
+  }
+
+  /** The blocks and decks to save, or an error to show. */
+  function buildPage(): { blocks: unknown[]; cardDecks: unknown[] } | string {
+    const cardDecks = decksDraft.map((d) => ({ id: d.id, name: d.name.trim(), cards: lines(d.cards) }));
+    for (const [i, d] of cardDecks.entries()) {
+      if (!d.name) return `Card deck ${i + 1} needs a name.`;
+      if (!d.cards.length) return `Card deck "${d.name}" needs at least one card.`;
+    }
+    const blocks: unknown[] = [];
+    for (const [i, b] of blocksDraft.entries()) {
+      const n = `Block ${i + 1} (${BLOCK_NAMES[b.type]})`;
+      const title = b.title.trim() || undefined;
+      if (b.type === "heading") { if (!title) return `${n} needs a heading.`; blocks.push({ id: b.id, type: b.type, title, ...(b.intro.trim() ? { intro: b.intro.trim() } : {}) }); }
+      else if (b.type === "plan") blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}) });
+      else if (b.type === "constraints") { const items = lines(b.text); if (!items.length) return `${n} needs at least one line.`; blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), items }); }
+      else if (b.type === "cards") {
+        const deckIds = b.deckIds.filter((id) => cardDecks.some((d) => d.id === id));
+        if (!deckIds.length) return `${n} needs at least one deck ticked.`;
+        blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), ...(b.intro.trim() ? { intro: b.intro.trim() } : {}), deckIds });
+      } else if (b.type === "links") {
+        const items: { label: string; url: string }[] = [];
+        for (const line of lines(b.text)) {
+          const at = line.lastIndexOf("|");
+          if (at < 1) return `${n}: "${line}" should look like  Label | https://example.com`;
+          items.push({ label: line.slice(0, at).trim(), url: line.slice(at + 1).trim() });
+        }
+        if (!items.length) return `${n} needs at least one link.`;
+        blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), items });
+      } else if (b.type === "text") { if (!b.text.trim()) return `${n} needs some text.`; blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), body: b.text.trim() }); }
+      else { if (!b.url.trim() || !b.alt.trim()) return `${n} needs an image address and a description.`; blocks.push({ id: b.id, type: b.type, url: b.url.trim(), alt: b.alt.trim(), ...(b.caption.trim() ? { caption: b.caption.trim() } : {}) }); }
+    }
+    return { blocks, cardDecks };
+  }
+
   // ----- the type's own teacher feedback form
   const newQuestionKey = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
   const KIND_LABELS: Record<AdminTeacherQuestion["kind"], string> = { single: "Pick one", multi: "Pick several", text: "Written answer", scale: "Scale, 1 to 5" };
@@ -3645,6 +3750,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl("wt-status").hidden = true;
     slidesDraft = (t?.slideInfo ?? []).map((x) => ({ ...x }));
     slideMsg("");
+    blocksDraft = (t?.config.blocks ?? []).map(blockDraftFromConfig);
+    decksDraft = (t?.config.cardDecks ?? []).map((d: any) => ({ id: d.id, name: d.name, cards: (d.cards as string[]).join("\n") }));
+    renderPageEditor();
     const tform = t?.config.teacherForm;
     wkEl<HTMLInputElement>("wt-tf-on").checked = !!tform;
     wkEl<HTMLInputElement>("wt-tf-title").value = tform?.title ?? "";
@@ -3664,9 +3772,13 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (typeof anchors === "string") { status.textContent = anchors; return false; }
     const tform = buildTeacherForm();
     if (typeof tform === "string") { status.textContent = tform; return false; }
+    const page = buildPage();
+    if (typeof page === "string") { status.textContent = page; return false; }
     status.textContent = "Saving…";
     const config = {
-      ...(editingTypeConfig ?? { blocks: [], cardDecks: [] }),
+      ...(editingTypeConfig ?? {}),
+      blocks: page.blocks,
+      cardDecks: page.cardDecks,
       title: wkEl<HTMLInputElement>("wt-title").value.trim() || undefined,
       phases: phasesDraft.map((p) => ({ title: p.title.trim(), ...(p.short?.trim() ? { short: p.short.trim() } : {}), minutes: Number(p.minutes) })),
       clockFromSlide: Number(wkEl<HTMLInputElement>("wt-clock").value) || 1,
@@ -3772,6 +3884,53 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       return true;
     } catch { slideMsg("Couldn't reach the server. Try again."); return false; }
   }
+  wkEl("wt-block-add").addEventListener("click", () => {
+    if (blocksDraft.length >= 40) return;
+    blocksDraft.push(blankBlock(wkEl<HTMLSelectElement>("wt-block-type").value as BlockType));
+    renderPageEditor();
+  });
+  wkEl("wt-deck-add").addEventListener("click", () => {
+    if (decksDraft.length >= 12) { wkEl("wt-status").hidden = false; wkEl("wt-status").textContent = "A workshop type can have up to 12 card decks."; return; }
+    decksDraft.push({ id: newId("d"), name: "", cards: "" });
+    renderPageEditor();
+    wkEl("wt-decks").querySelector<HTMLInputElement>(`[data-dk-f="name"][data-i="${decksDraft.length - 1}"]`)?.focus();
+  });
+  wkEl("wt-blocks").addEventListener("input", (e) => {
+    const el = e.target as HTMLInputElement | HTMLTextAreaElement;
+    const b = blocksDraft[Number(el.dataset.i)];
+    if (!b) return;
+    if (el.dataset.bkDeck) {
+      const id = el.dataset.bkDeck;
+      b.deckIds = (el as HTMLInputElement).checked ? [...new Set([...b.deckIds, id])] : b.deckIds.filter((x) => x !== id);
+    } else if (el.dataset.bkF) (b as any)[el.dataset.bkF] = el.value;
+  });
+  wkEl("wt-blocks").addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    const mv = t.closest<HTMLElement>("[data-bk-move]");
+    const rm = t.closest<HTMLElement>("[data-bk-remove]");
+    if (mv) {
+      const i = Number(mv.dataset.i), j = i + Number(mv.dataset.bkMove);
+      if (blocksDraft[j]) { [blocksDraft[i], blocksDraft[j]] = [blocksDraft[j], blocksDraft[i]]; renderPageEditor(); }
+    } else if (rm) { blocksDraft.splice(Number(rm.dataset.bkRemove), 1); renderPageEditor(); }
+  });
+  wkEl("wt-decks").addEventListener("input", (e) => {
+    const el = e.target as HTMLInputElement | HTMLTextAreaElement;
+    const d = decksDraft[Number(el.dataset.i)];
+    if (!d || !el.dataset.dkF) return;
+    (d as any)[el.dataset.dkF] = el.value;
+    const n = lines(d.cards).length;
+    const count = wkEl("wt-decks").querySelector(`[data-dk-count="${el.dataset.i}"]`);
+    if (count) count.textContent = `${n} card${n === 1 ? "" : "s"}`;
+  });
+  // The card count and the block checkboxes depend on the decks, so redraw once a field is left (not while typing).
+  wkEl("wt-decks").addEventListener("change", () => renderPageEditor("blocks"));
+  wkEl("wt-decks").addEventListener("click", (e) => {
+    const rm = (e.target as HTMLElement).closest<HTMLElement>("[data-dk-remove]");
+    if (!rm) return;
+    const [gone] = decksDraft.splice(Number(rm.dataset.dkRemove), 1);
+    blocksDraft.forEach((b) => { b.deckIds = b.deckIds.filter((id) => id !== gone.id); });
+    renderPageEditor();
+  });
   wkEl("wt-tf-on").addEventListener("change", () => {
     if (wkEl<HTMLInputElement>("wt-tf-on").checked && !tfDraft.length) tfDraft = STARTER_QUESTIONS();
     renderTeacherEditor();

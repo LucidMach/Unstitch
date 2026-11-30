@@ -51,6 +51,37 @@ export const TeacherFormSchema = z.object({
 export type TeacherQuestion = z.infer<typeof TeacherQuestionSchema>;
 export type TeacherFormConfig = z.infer<typeof TeacherFormSchema>;
 
+// ---- the participant page: blocks the team stacks in Admin, and prompt-card decks used by "cards" blocks.
+export const MAX_BLOCKS = 40;
+export const MAX_DECKS = 12;
+const shortId = z.string().trim().regex(/^[a-z][a-z0-9_]{0,23}$/, 'Bad block id');
+const opt = (max: number) => z.string().trim().max(max).optional();
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((u) => /^https?:\/\/[^\s]+$/i.test(u), 'Links must start with https:// or http://');
+
+export const BlockSchema = z.discriminatedUnion('type', [
+  z.object({ id: shortId, type: z.literal('heading'), title: z.string().trim().min(1, 'A heading block needs a heading').max(120), intro: opt(600) }),
+  z.object({ id: shortId, type: z.literal('plan'), title: opt(80) }),
+  z.object({ id: shortId, type: z.literal('constraints'), title: opt(80), items: z.array(z.string().trim().min(1).max(200)).min(1, 'Add at least one constraint').max(20) }),
+  z.object({ id: shortId, type: z.literal('cards'), title: opt(80), intro: opt(300), deckIds: z.array(shortId).min(1, 'Choose at least one card deck').max(6) }),
+  z.object({
+    id: shortId, type: z.literal('links'), title: opt(80),
+    items: z.array(z.object({ label: z.string().trim().min(1, 'Every link needs a label').max(80), url: httpsUrl })).min(1, 'Add at least one link').max(12),
+  }),
+  z.object({ id: shortId, type: z.literal('text'), title: opt(80), body: z.string().trim().min(1, 'A text block needs some text').max(3000) }),
+  z.object({ id: shortId, type: z.literal('image'), url: httpsUrl, alt: z.string().trim().min(1, 'Describe the image for people who cannot see it').max(200), caption: opt(200) }),
+]);
+export const CardDeckSchema = z.object({
+  id: shortId,
+  name: z.string().trim().min(1, 'Every card deck needs a name').max(60),
+  cards: z.array(z.string().trim().min(1).max(200)).min(1, 'Add at least one card to each deck').max(60),
+});
+export type Block = z.infer<typeof BlockSchema>;
+export type CardDeck = z.infer<typeof CardDeckSchema>;
+
 export const TypeConfigSchema = z.object({
   /** The heading on the participant page. Blank = the workshop type's name. */
   title: z.string().trim().max(120).optional(),
@@ -59,9 +90,10 @@ export const TypeConfigSchema = z.object({
   clockFromSlide: z.coerce.number().int().min(1).max(500).default(1),
   /** When the facilitator reaches slide N the countdown moves forward to phase M (both count from 1). */
   anchors: z.record(z.string().regex(/^\d+$/), z.coerce.number().int().min(1).max(MAX_PHASES)).default({}),
-  /** Participant page blocks and prompt-card decks (added in later steps; kept loose here). */
-  blocks: z.array(z.record(z.string(), z.unknown())).max(60).default([]),
-  cardDecks: z.array(z.record(z.string(), z.unknown())).max(12).default([]),
+  /** The participant page, top to bottom. Empty = a heading and the plan. */
+  blocks: z.array(BlockSchema).max(MAX_BLOCKS).default([]),
+  /** Prompt-card decks that "cards" blocks draw from (a Shuffle button deals one card per deck). */
+  cardDecks: z.array(CardDeckSchema).max(MAX_DECKS).default([]),
   /** The teacher feedback form for this type. Absent = the standard school workshop questions. */
   teacherForm: TeacherFormSchema.optional(),
 }).superRefine((cfg, ctx) => {
@@ -70,6 +102,19 @@ export const TypeConfigSchema = z.object({
       ctx.addIssue({ code: 'custom', path: ['anchors', slide], message: `Slide ${slide} points at phase ${phase}, but there are only ${cfg.phases.length} phases` });
     }
   }
+  const deckIds = new Set<string>();
+  cfg.cardDecks.forEach((d, i) => {
+    if (deckIds.has(d.id)) ctx.addIssue({ code: 'custom', path: ['cardDecks', i, 'id'], message: 'Two card decks share an id' });
+    deckIds.add(d.id);
+  });
+  const blockIds = new Set<string>();
+  cfg.blocks.forEach((b, i) => {
+    if (blockIds.has(b.id)) ctx.addIssue({ code: 'custom', path: ['blocks', i, 'id'], message: 'Two page blocks share an id' });
+    blockIds.add(b.id);
+    if (b.type === 'cards' && b.deckIds.some((d) => !deckIds.has(d))) {
+      ctx.addIssue({ code: 'custom', path: ['blocks', i, 'deckIds'], message: 'A cards block uses a card deck that no longer exists' });
+    }
+  });
 });
 
 export type TypeConfig = z.infer<typeof TypeConfigSchema>;

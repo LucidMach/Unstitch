@@ -618,6 +618,21 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
 
   /* participants */
   .wk-custom { padding-bottom: 64px; }
+  .wk-blk { padding: 22px 0 4px; }
+  .wk-blk__text { margin: 0 0 10px; max-width: 64ch; line-height: 1.5; }
+  .wk-blk__list { margin: 0; padding-left: 1.3em; list-style: disc; display: grid; gap: 6px; max-width: 64ch; }
+  .wk-blk__list--links { list-style: none; padding-left: 0; }
+  .wk-blk__fig { margin: 0; }
+  .wk-blk__fig img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+  .wk-blk__fig figcaption { font-size: 0.9rem; margin-top: 6px; opacity: 0.8; }
+  .wk-deal { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 6px 0 14px; }
+  .wk-deal__tile { border: 1.5px solid var(--ink); border-radius: 14px; padding: 14px 16px 12px; background: #fff; display: grid; gap: 6px; align-content: start; min-height: 150px; }
+  .wk-deal__tile.is-locked { background: var(--accent-pale); }
+  .wk-deal__deck { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .wk-deal__card { margin: 0; font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; }
+  .wk-deal__card.is-empty { opacity: 0.45; }
+  .wk-deal__lock { justify-self: start; }
+  .wk-deal__go { cursor: pointer; }
   .wk-hero { padding: 28px 0 4px; }
   .wk-hero__title { font-family: var(--font-display); font-size: clamp(2.1rem, 7vw, 3.6rem); line-height: 1.04; letter-spacing: -0.02em; margin: 0 0 10px; }
   .wk-hero__lead { font-size: 1.2rem; line-height: 1.4; margin: 0 0 14px; max-width: 60ch; }
@@ -961,14 +976,14 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
 <script>
   import { loadQrCodeModule, resetQrCodeModule } from "../lib/qrCodeLoader";
   import { renderTeacherQuestions, collectTeacherAnswers } from "../lib/customTeacherForm";
-  import type { TeacherFormConfig } from "../lib/workshopTypeConfig";
+  import type { TeacherFormConfig, Block, CardDeck } from "../lib/workshopTypeConfig";
 
   type Phase = { id: string; title: string; short?: string; minutes: number; summary: string; say: string };
   type Workshop = { code: string; schoolName: string; workshopDate: string | null; teams: number };
   // A custom workshop type, as GET /api/workshop returns it (config is checked server-side by workshopTypeConfig.ts).
   type WorkshopTypeInfo = {
     id: string; name: string; slides?: number; v?: number;
-    config: { title?: string; phases: { title: string; short?: string; minutes: number }[]; clockFromSlide: number; anchors: Record<string, number>; teacherForm?: TeacherFormConfig };
+    config: { title?: string; phases: { title: string; short?: string; minutes: number }[]; clockFromSlide: number; anchors: Record<string, number>; teacherForm?: TeacherFormConfig; blocks?: Block[]; cardDecks?: CardDeck[] };
   };
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -1870,6 +1885,116 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     if (text !== undefined) node.textContent = text;
     return node;
   }
+  // The participant page of a workshop type: the blocks the team built in Admin, top to bottom. With none, a heading and the plan.
+  function renderBlocks(type: WorkshopTypeInfo): HTMLElement[] {
+    const cfg = type.config;
+    const blocks: Block[] = cfg.blocks && cfg.blocks.length
+      ? cfg.blocks
+      : [{ id: "h", type: "heading", title: cfg.title || type.name }, { id: "p", type: "plan" }];
+    const decks = new Map((cfg.cardDecks || []).map((d) => [d.id, d]));
+    let firstHeading = true;
+    const section = (b: Block, title?: string) => {
+      const s = el("section", "wk-blk");
+      if (title) s.append(el("h2", "wk-h2", title));
+      return s;
+    };
+    return blocks.map((b) => {
+      if (b.type === "heading") {
+        const hero = el("div", firstHeading ? "wk-hero" : "wk-blk");
+        if (firstHeading) hero.append(el("p", "wk-eyebrow", "Today's workshop"), el("h1", "wk-hero__title", b.title));
+        else hero.append(el("h2", "wk-h2", b.title));
+        if (b.intro) hero.append(el("p", firstHeading ? "wk-hero__lead" : "wk-blk__text", b.intro));
+        firstHeading = false;
+        return hero;
+      }
+      if (b.type === "plan") {
+        const plan = el("section", "wk-plan-band");
+        plan.append(el("h2", "wk-h2", b.title || "Plan for the session"));
+        plan.append(el("p", "wk-blk__text", `${TOTAL_MS / 60000} minutes in all`));
+        const list = el("ol", "wk-mini");
+        phases.forEach((p, i) => {
+          const li = el("li", `wk-mini__item wk-mini__item--${i % 2}`);
+          li.style.setProperty("--min", String(p.minutes));
+          li.append(el("span", "wk-mini__num", String(i + 1)), el("span", "wk-mini__title", p.title), el("span", "wk-mini__min", `${p.minutes} min`));
+          list.append(li);
+        });
+        plan.append(list);
+        return plan;
+      }
+      if (b.type === "constraints") {
+        const s = section(b, b.title || "Constraints");
+        const ul = el("ul", "wk-blk__list");
+        b.items.forEach((t) => ul.append(el("li", "", t)));
+        s.append(ul);
+        return s;
+      }
+      if (b.type === "text") {
+        const s = section(b, b.title);
+        b.body.split(/\n{2,}/).forEach((para) => s.append(el("p", "wk-blk__text", para)));
+        return s;
+      }
+      if (b.type === "links") {
+        const s = section(b, b.title || "Links");
+        const ul = el("ul", "wk-blk__list wk-blk__list--links");
+        b.items.forEach((it) => {
+          const a = el("a", "wk-link", it.label);
+          a.href = it.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+          const li = el("li"); li.append(a); ul.append(li);
+        });
+        s.append(ul);
+        return s;
+      }
+      if (b.type === "image") {
+        const fig = el("figure", "wk-blk wk-blk__fig");
+        const img = el("img");
+        img.src = b.url; img.alt = b.alt; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+        fig.append(img);
+        if (b.caption) fig.append(el("figcaption", "", b.caption));
+        return fig;
+      }
+      // prompt cards: a Shuffle button deals one random card from each deck; a deck can be locked to keep its card
+      const s = section(b, b.title || "Prompt cards");
+      if (b.intro) s.append(el("p", "wk-blk__text", b.intro));
+      const used = b.deckIds.map((id) => decks.get(id)).filter((d): d is CardDeck => !!d);
+      const grid = el("div", "wk-deal");
+      const state = used.map(() => ({ card: "", locked: false }));
+      const tiles = used.map((d, i) => {
+        const tile = el("div", "wk-deal__tile");
+        tile.append(el("p", "wk-deal__deck", d.name));
+        const text = el("p", "wk-deal__card", "Tap Shuffle");
+        text.classList.add("is-empty");
+        const lock = el("button", "wk-link wk-deal__lock", "Lock this card");
+        lock.type = "button"; lock.hidden = true; lock.setAttribute("aria-pressed", "false");
+        lock.addEventListener("click", () => {
+          state[i].locked = !state[i].locked;
+          lock.setAttribute("aria-pressed", String(state[i].locked));
+          lock.textContent = state[i].locked ? "Locked. Tap to unlock" : "Lock this card";
+          tile.classList.toggle("is-locked", state[i].locked);
+        });
+        tile.append(text, lock);
+        grid.append(tile);
+        return { text, lock };
+      });
+      const shuffle = el("button", "btn btn-filled wk-deal__go", "Shuffle");
+      shuffle.type = "button";
+      const live = el("p", "wk-visually-hidden");
+      live.setAttribute("role", "status");
+      shuffle.addEventListener("click", () => {
+        used.forEach((d, i) => {
+          if (state[i].locked) return;
+          let pick = d.cards[Math.floor(Math.random() * d.cards.length)];
+          if (d.cards.length > 1) while (pick === state[i].card) pick = d.cards[Math.floor(Math.random() * d.cards.length)];
+          state[i].card = pick;
+          tiles[i].text.textContent = pick;
+          tiles[i].text.classList.remove("is-empty");
+          tiles[i].lock.hidden = false;
+        });
+        live.textContent = used.map((d, i) => `${d.name}: ${state[i].card}`).join(". ");
+      });
+      s.append(grid, shuffle, live);
+      return s;
+    });
+  }
   function applyType(type: WorkshopTypeInfo, w: Workshop) {
     const cfg = type.config;
     phases.splice(0, phases.length, ...cfg.phases.map((p, i) => ({ id: `p${i + 1}`, title: p.title, short: p.short, minutes: p.minutes, summary: "", say: "" })));
@@ -1912,24 +2037,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     const panel = $("#panel-participants");
     Array.from(panel.children).forEach((c) => { if (!c.hasAttribute("data-wk-custom")) (c as HTMLElement).style.display = "none"; });
     const box = $("[data-wk-custom]");
-    const hero = el("div", "wk-hero");
-    hero.append(el("p", "wk-eyebrow", "Today's workshop"), el("h1", "wk-hero__title", cfg.title || type.name));
-    const facts = el("ul", "wk-facts");
-    const total = el("li");
-    total.append(el("strong", "", String(TOTAL_MS / 60000)), " minutes");
-    facts.append(total);
-    hero.append(facts);
-    const plan = el("section", "wk-plan-band");
-    plan.append(el("h2", "wk-h2", "Plan for the session"));
-    const list = el("ol", "wk-mini");
-    phases.forEach((p, i) => {
-      const li = el("li", `wk-mini__item wk-mini__item--${i % 2}`);
-      li.style.setProperty("--min", String(p.minutes));
-      li.append(el("span", "wk-mini__num", String(i + 1)), el("span", "wk-mini__title", p.title), el("span", "wk-mini__min", `${p.minutes} min`));
-      list.append(li);
-    });
-    plan.append(list);
-    box.replaceChildren(hero, plan);
+    box.replaceChildren(...renderBlocks(type));
     box.hidden = false;
     document.title = `${cfg.title || type.name} | Unstitch`;
     if (cfg.teacherForm) useCustomTeacherForm(cfg.teacherForm);
