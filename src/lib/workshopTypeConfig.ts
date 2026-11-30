@@ -5,6 +5,7 @@
 // small and flat: it is stored as one JSON value, so adding an option here needs no database change.
 
 import { z } from 'zod';
+import { DECK_COLOR_KEYS } from './deckColors';
 
 export const MAX_PHASES = 12;
 
@@ -77,6 +78,8 @@ export const BlockSchema = z.discriminatedUnion('type', [
 export const CardDeckSchema = z.object({
   id: shortId,
   name: z.string().trim().min(1, 'Every card deck needs a name').max(60),
+  /** The card colour for this deck (a role or discipline). See deckColors.ts. */
+  color: z.enum(DECK_COLOR_KEYS).default('charcoal'),
   cards: z.array(z.string().trim().min(1).max(200)).min(1, 'Add at least one card to each deck').max(60),
 });
 export type Block = z.infer<typeof BlockSchema>;

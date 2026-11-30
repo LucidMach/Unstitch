@@ -1,8 +1,25 @@
 import { describe, it, expect } from 'vitest';
 import { TypeConfigSchema, BlockSchema, CardDeckSchema } from '../../src/lib/workshopTypeConfig.js';
+import { DECK_COLORS } from '../../src/lib/deckColors.js';
 
 const base = { phases: [{ title: 'A', minutes: 5 }] };
 const decks = [{ id: 'd1', name: 'Material', cards: ['Cardboard', 'Fabric'] }, { id: 'd2', name: 'Twist', cards: ['No glue'] }];
+
+describe('deck colours', () => {
+  it('defaults to charcoal, accepts any palette colour and refuses others', () => {
+    expect(CardDeckSchema.parse({ id: 'd', name: 'N', cards: ['a'] }).color).toBe('charcoal');
+    expect(CardDeckSchema.parse({ id: 'd', name: 'N', cards: ['a'], color: 'yellow' }).color).toBe('yellow');
+    expect(CardDeckSchema.safeParse({ id: 'd', name: 'N', cards: ['a'], color: '#ff0000' }).success).toBe(false);
+    expect(CardDeckSchema.safeParse({ id: 'd', name: 'N', cards: ['a'], color: 'red; background:url(x)' }).success).toBe(false);
+  });
+  it('every colour has readable text on it', () => {
+    const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    for (const c of DECK_COLORS) {
+      const [a, b] = [lum(c.bg), lum(c.fg)].sort((x, y) => y - x);
+      expect((a + 0.05) / (b + 0.05), c.key).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
 
 describe('participant page blocks', () => {
   it('accepts every block type', () => {

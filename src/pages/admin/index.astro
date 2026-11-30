@@ -2785,6 +2785,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
 </style>
 
 <script>
+  import { DECK_COLORS, deckColor } from "../../lib/deckColors";
   import { loadQrCodeModule, resetQrCodeModule } from "../../lib/qrCodeLoader";
   import {
     studentScale, studentStatements, teacherForm, schoolForm, schoolQuestions, facilitatorScaleAll, facilitatorOutcomes, facilitatorDeliveryOpen,
@@ -3446,7 +3447,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   // ----- page blocks and card decks (drafts keep list fields as the text being typed)
   type BlockType = "heading" | "plan" | "constraints" | "cards" | "links" | "text" | "image";
   type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[] };
-  type DeckDraft = { id: string; name: string; cards: string };
+  type DeckDraft = { id: string; name: string; cards: string; color: string };
   let blocksDraft: BlockDraft[] = [];
   let decksDraft: DeckDraft[] = [];
 
@@ -3659,6 +3660,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl("wt-decks").innerHTML = decksDraft.length
       ? decksDraft.map((d, i) => `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
           <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;"><input type="text" data-dk-f="name" data-i="${i}" value="${esc(d.name)}" maxlength="60" placeholder="Deck name, e.g. Material" aria-label="Deck ${i + 1} name" /><button type="button" class="btn-ghost btn-ghost--small" data-dk-remove="${i}" aria-label="Remove deck">&times;</button></div>
+          <div role="radiogroup" aria-label="Deck ${i + 1} colour" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;"><span class="admin-muted">Card colour</span>${DECK_COLORS.map((c) => `<button type="button" role="radio" aria-checked="${d.color === c.key}" aria-label="${c.label}" title="${c.label}" data-dk-color="${c.key}" data-i="${i}" style="width: 26px; height: 26px; border-radius: 50%; background: ${c.bg}; border: 2px solid ${d.color === c.key ? "#382F3D" : "#d9d5cd"}; box-shadow: ${d.color === c.key ? "0 0 0 2px #fff inset" : "none"}; cursor: pointer; padding: 0;"></button>`).join("")}<span style="margin-left: 6px; padding: 3px 10px; border-radius: 6px; font-weight: 600; font-size: 0.82rem; background: ${deckColor(d.color).bg}; color: ${deckColor(d.color).fg}; border: 1px solid #d9d5cd;">${esc(d.name.trim() || "Deck name")}</span></div>
           <textarea data-dk-f="cards" data-i="${i}" rows="4" placeholder="One card per line" aria-label="Deck ${i + 1} cards">${esc(d.cards)}</textarea>
           <span class="admin-muted" data-dk-count="${i}">${lines(d.cards).length} card${lines(d.cards).length === 1 ? "" : "s"}</span></div>`).join("")
       : `<p class="admin-muted" style="margin: 0;">No decks yet.</p>`;
@@ -3666,7 +3668,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
 
   /** The blocks and decks to save, or an error to show. */
   function buildPage(): { blocks: unknown[]; cardDecks: unknown[] } | string {
-    const cardDecks = decksDraft.map((d) => ({ id: d.id, name: d.name.trim(), cards: lines(d.cards) }));
+    const cardDecks = decksDraft.map((d) => ({ id: d.id, name: d.name.trim(), cards: lines(d.cards), color: d.color }));
     for (const [i, d] of cardDecks.entries()) {
       if (!d.name) return `Card deck ${i + 1} needs a name.`;
       if (!d.cards.length) return `Card deck "${d.name}" needs at least one card.`;
@@ -3763,7 +3765,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     slidesDraft = (t?.slideInfo ?? []).map((x) => ({ ...x }));
     slideMsg("");
     blocksDraft = (t?.config.blocks ?? []).map(blockDraftFromConfig);
-    decksDraft = (t?.config.cardDecks ?? []).map((d: any) => ({ id: d.id, name: d.name, cards: (d.cards as string[]).join("\n") }));
+    decksDraft = (t?.config.cardDecks ?? []).map((d: any) => ({ id: d.id, name: d.name, cards: (d.cards as string[]).join("\n"), color: d.color ?? "charcoal" }));
     renderPageEditor();
     const tform = t?.config.teacherForm;
     wkEl<HTMLInputElement>("wt-tf-on").checked = !!tform;
@@ -3903,7 +3905,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   });
   wkEl("wt-deck-add").addEventListener("click", () => {
     if (decksDraft.length >= 12) { wkEl("wt-status").hidden = false; wkEl("wt-status").textContent = "A workshop type can have up to 12 card decks."; return; }
-    decksDraft.push({ id: newId("d"), name: "", cards: "" });
+    decksDraft.push({ id: newId("d"), name: "", cards: "", color: DECK_COLORS[decksDraft.length % DECK_COLORS.length].key });
     renderPageEditor();
     wkEl("wt-decks").querySelector<HTMLInputElement>(`[data-dk-f="name"][data-i="${decksDraft.length - 1}"]`)?.focus();
   });
@@ -3937,6 +3939,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   // The card count and the block checkboxes depend on the decks, so redraw once a field is left (not while typing).
   wkEl("wt-decks").addEventListener("change", () => renderPageEditor("blocks"));
   wkEl("wt-decks").addEventListener("click", (e) => {
+    const sw = (e.target as HTMLElement).closest<HTMLElement>("[data-dk-color]");
+    if (sw && decksDraft[Number(sw.dataset.i)]) { decksDraft[Number(sw.dataset.i)].color = sw.dataset.dkColor as string; renderPageEditor(); return; }
     const rm = (e.target as HTMLElement).closest<HTMLElement>("[data-dk-remove]");
     if (!rm) return;
     const [gone] = decksDraft.splice(Number(rm.dataset.dkRemove), 1);
