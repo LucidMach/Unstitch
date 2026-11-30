@@ -743,6 +743,41 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
         </tbody>
       </table>
 
+      <div class="admin-card" id="wt-card" style="margin-top: 26px;">
+        <div class="admin__panel-header">
+          <h3 style="margin: 0;">Workshop types</h3>
+          <div class="admin__panel-header-actions"><button id="wt-new" class="btn-primary btn-primary--small">+ New workshop type</button></div>
+        </div>
+        <p class="admin-muted">A workshop type is a reusable template: the phases and minutes for the timer, and (soon) the slides, speaker notes and participant page. Each booking picks one in its form. A booking with no type runs the built-in school workshop, exactly as before.</p>
+        <div id="wt-list"></div>
+        <div id="wt-detail" hidden style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #e8e5df;">
+          <h4 id="wt-heading" style="margin: 0 0 10px;">New workshop type</h4>
+          <div class="admin-grid">
+            <label>Name<input id="wt-name" type="text" maxlength="120" placeholder="e.g. Tiny Machines" /></label>
+            <label>Page heading <span class="admin-muted">(blank = the name)</span><input id="wt-title" type="text" maxlength="120" /></label>
+          </div>
+          <h4 style="margin: 16px 0 6px;">Phases and timer</h4>
+          <p class="admin-muted" style="margin: 0 0 8px;">The countdown runs through these in order and rings a bell at the end of each. Drag-free: use the arrows to reorder.</p>
+          <div id="wt-phases" style="display: grid; gap: 6px;"></div>
+          <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap;">
+            <button type="button" id="wt-add-phase" class="btn-ghost btn-ghost--small">+ Add phase</button>
+            <span id="wt-total" class="admin-muted"></span>
+          </div>
+          <div class="admin-grid" style="margin-top: 14px;">
+            <label>Show the countdown on the slides from slide <span class="admin-muted">(1 = from the start)</span><input id="wt-clock" type="number" min="1" max="500" value="1" /></label>
+          </div>
+          <label style="margin-top: 10px;">When a slide starts a phase <span class="admin-muted">(optional; one per line, like <code>16 = 2</code>: reaching slide 16 moves the countdown to phase 2. It only moves forward.)</span>
+            <textarea id="wt-anchors" rows="3" placeholder="1 = 1&#10;16 = 2"></textarea>
+          </label>
+          <div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap;">
+            <button type="button" id="wt-save" class="btn-primary btn-primary--small">Save workshop type</button>
+            <button type="button" id="wt-close" class="btn-ghost btn-ghost--small">Close</button>
+            <button type="button" id="wt-delete" class="btn-danger" hidden>Delete this type</button>
+          </div>
+          <p id="wt-status" class="admin__hint" hidden></p>
+        </div>
+      </div>
+
       <div class="admin__order-detail" id="workshop-detail" hidden>
         <div class="admin__panel-header">
           <h2 id="workshop-detail-heading">Edit workshop</h2>
@@ -752,6 +787,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <label>School name<input id="wk-school" type="text" maxlength="200" placeholder="e.g. Glen Waverley Secondary College" /></label>
           <label>Workshop date <span class="admin-muted">(optional)</span><input id="wk-date" type="date" /></label>
           <label>Number of teams<input id="wk-teams" type="number" min="1" max="40" value="9" /></label>
+          <label>Workshop type <span class="admin-muted">(sets the timer, slides and page)</span><select id="wk-type"><option value="">School workshop (built-in)</option></select></label>
           <label>Facilitator link name <span class="admin-muted">(blank = random. Typed as <code>/workshop-NAME</code>; 5-24 letters/numbers, not case sensitive. Pick something others won't guess.)</span><input id="wk-fkey" type="text" maxlength="24" placeholder="e.g. CGGSF" /></label>
           <label>Code <span class="admin-muted">(leave blank to generate one; 4-16 letters/numbers)</span><input id="wk-code" type="text" maxlength="16" placeholder="Auto" style="text-transform: uppercase;" /></label>
           <label>Student code stops working after <span class="admin-muted">(optional; blank = 3 days after the workshop date. The facilitator link ignores this)</span><input id="wk-expires" type="date" /></label>
@@ -2869,7 +2905,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   // --- Workshops (hidden workshop hub bookings) ---
   type AdminWorkshop = {
     id: string; code: string; schoolName: string; workshopDate: string | null; teams: number;
-    notes: string | null; active: boolean; expiresAt: string | null; facilitatorKey: string | null;
+    notes: string | null; active: boolean; expiresAt: string | null; facilitatorKey: string | null; typeId?: string | null;
   };
   type AdminFeedback = {
     id: string; teamNumber: number | null;
@@ -2930,7 +2966,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       tbody.innerHTML = workshops.map((w) => {
         const st = workshopStatus(w);
         return `<tr data-workshop-id="${esc(w.id)}" style="cursor: pointer;">
-          <td><strong>${esc(w.code)}</strong></td><td>${esc(w.schoolName)}</td>
+          <td><strong>${esc(w.code)}</strong></td><td>${esc(w.schoolName)}${w.typeId && typesCache.get(w.typeId) ? `<br><span class="admin-muted">${esc(typesCache.get(w.typeId)!.name)}</span>` : ""}</td>
           <td>${esc(w.workshopDate || "-")}</td><td>${w.teams}</td><td>${esc(st.label)}</td>
           <td style="white-space: nowrap;"><button type="button" class="btn-ghost btn-ghost--small" data-wk-copy="student">Copy student link</button> <button type="button" class="btn-ghost btn-ghost--small" data-wk-copy="teacher">Copy teacher link</button> <button type="button" class="btn-ghost btn-ghost--small" data-wk-copy="school">Copy school link</button> <button type="button" class="btn-ghost btn-ghost--small" data-wk-copy="facilitator">Copy facilitator link</button></td></tr>`;
       }).join("");
@@ -2951,6 +2987,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl<HTMLInputElement>("wk-school").value = w?.schoolName ?? "";
     wkEl<HTMLInputElement>("wk-date").value = w?.workshopDate ? w.workshopDate.slice(0, 10) : "";
     wkEl<HTMLInputElement>("wk-teams").value = String(w?.teams ?? 9);
+    wkEl<HTMLSelectElement>("wk-type").value = w?.typeId && typesCache.has(w.typeId) ? w.typeId : "";
     wkEl<HTMLInputElement>("wk-code").value = w?.code ?? "";
     wkEl<HTMLInputElement>("wk-fkey").value = w?.facilitatorKey ?? "";
     wkEl<HTMLInputElement>("wk-expires").value = "";
@@ -3262,6 +3299,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       schoolName: wkEl<HTMLInputElement>("wk-school").value,
       workshopDate: wkEl<HTMLInputElement>("wk-date").value || null,
       teams: Number(wkEl<HTMLInputElement>("wk-teams").value) || 9,
+      typeId: wkEl<HTMLSelectElement>("wk-type").value || null,
       code: wkEl<HTMLInputElement>("wk-code").value.trim() || undefined,
       facilitatorKey: wkEl<HTMLInputElement>("wk-fkey").value.trim() || undefined,
       expiresOn: wkEl<HTMLInputElement>("wk-expires").value || null,
@@ -3300,6 +3338,171 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       status.textContent = "Couldn't delete the workshop.";
     }
   }
+
+  // ----- workshop types (timer phases; slides and page blocks are added in later steps)
+  type AdminPhase = { title: string; short?: string; minutes: number };
+  type AdminType = {
+    id: string; name: string; bookings: number; slides: number;
+    config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: unknown[]; cardDecks: unknown[] };
+  };
+  const typesCache = new Map<string, AdminType>();
+  let editingTypeId: string | null = null;
+  let editingTypeConfig: AdminType["config"] | null = null;
+  let phasesDraft: AdminPhase[] = [];
+
+  function fillTypeDropdown() {
+    const sel = wkEl<HTMLSelectElement>("wk-type");
+    const keep = sel.value;
+    sel.innerHTML = `<option value="">School workshop (built-in)</option>` + [...typesCache.values()].map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    sel.value = typesCache.has(keep) ? keep : "";
+  }
+
+  async function loadWorkshopTypes() {
+    const list = wkEl("wt-list");
+    try {
+      const res = await api("/api/admin/workshop-types");
+      if (!res.ok) {
+        let reason = "";
+        try { reason = ((await res.json()) as { error?: string }).error || ""; } catch { /* not JSON */ }
+        list.innerHTML = `<p class="admin-muted">Couldn't load workshop types. ${esc(reason)}</p>`;
+        return;
+      }
+      const { types } = (await res.json()) as { types: AdminType[] };
+      typesCache.clear();
+      types.forEach((t) => typesCache.set(t.id, t));
+      fillTypeDropdown();
+      list.innerHTML = types.length
+        ? `<table class="admin-table"><thead><tr><th>Name</th><th>Phases</th><th>Total</th><th>Bookings</th><th></th></tr></thead><tbody>${types.map((t) => `<tr>
+            <td><strong>${esc(t.name)}</strong></td>
+            <td>${t.config.phases.map((p) => `${esc(p.title)} (${p.minutes})`).join(" · ")}</td>
+            <td>${t.config.phases.reduce((n, p) => n + p.minutes, 0)} min</td>
+            <td>${t.bookings}</td>
+            <td><button type="button" class="btn-ghost btn-ghost--small" data-wt-edit="${esc(t.id)}">Edit</button></td></tr>`).join("")}</tbody></table>`
+        : `<p class="admin-muted">No workshop types yet. Click "+ New workshop type".</p>`;
+      // The booking list shows each booking's type, so redraw it now that the names are known.
+      if (workshopsCache.size) await loadWorkshops();
+    } catch {
+      list.innerHTML = `<p class="admin-muted">Couldn't load workshop types.</p>`;
+    }
+  }
+
+  const anchorsToText = (a: Record<string, number>) => Object.entries(a).sort((x, y) => Number(x[0]) - Number(y[0])).map(([slide, phase]) => `${slide} = ${phase}`).join("\n");
+  function parseAnchors(text: string): Record<string, number> | string {
+    const out: Record<string, number> = {};
+    for (const raw of text.split("\n")) {
+      const line = raw.trim();
+      if (!line) continue;
+      const m = line.match(/^(\d+)\s*(?:=|:|->|>)\s*(\d+)$/);
+      if (!m) return `"${line}" should look like 16 = 2 (slide number = phase number).`;
+      out[String(Number(m[1]))] = Number(m[2]);
+    }
+    return out;
+  }
+
+  function renderPhases() {
+    const box = wkEl("wt-phases");
+    box.innerHTML = phasesDraft.map((p, i) => `<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 150px) 90px auto; gap: 6px; align-items: center;">
+        <strong class="admin-muted">${i + 1}</strong>
+        <input type="text" data-wt-f="title" data-i="${i}" value="${esc(p.title)}" maxlength="60" placeholder="Phase name" aria-label="Phase ${i + 1} name" />
+        <input type="text" data-wt-f="short" data-i="${i}" value="${esc(p.short || "")}" maxlength="20" placeholder="Short name (optional)" aria-label="Phase ${i + 1} short name" />
+        <input type="number" data-wt-f="minutes" data-i="${i}" value="${p.minutes}" min="1" max="180" aria-label="Phase ${i + 1} minutes" />
+        <span style="white-space: nowrap;"><button type="button" class="btn-ghost btn-ghost--small" data-wt-move="-1" data-i="${i}" aria-label="Move up" ${i === 0 ? "disabled" : ""}>&uarr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-wt-move="1" data-i="${i}" aria-label="Move down" ${i === phasesDraft.length - 1 ? "disabled" : ""}>&darr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-wt-remove="${i}" aria-label="Remove phase" ${phasesDraft.length === 1 ? "disabled" : ""}>&times;</button></span>
+      </div>`).join("");
+    updatePhaseTotal();
+  }
+  function updatePhaseTotal() {
+    wkEl("wt-total").textContent = `Total: ${phasesDraft.reduce((n, p) => n + (Number(p.minutes) || 0), 0)} minutes (minutes are per phase)`;
+  }
+
+  function openTypeDetail(t: AdminType | null) {
+    editingTypeId = t ? t.id : null;
+    editingTypeConfig = t ? t.config : null;
+    wkEl("wt-heading").textContent = t ? `Edit workshop type: ${t.name}` : "New workshop type";
+    wkEl<HTMLInputElement>("wt-name").value = t?.name ?? "";
+    wkEl<HTMLInputElement>("wt-title").value = t?.config.title ?? "";
+    phasesDraft = (t?.config.phases ?? [{ title: "Introduce", minutes: 5 }, { title: "Make", minutes: 20 }, { title: "Share", minutes: 10 }]).map((p) => ({ ...p }));
+    wkEl<HTMLInputElement>("wt-clock").value = String(t?.config.clockFromSlide ?? 1);
+    wkEl<HTMLTextAreaElement>("wt-anchors").value = anchorsToText(t?.config.anchors ?? {});
+    wkEl("wt-delete").hidden = !t;
+    wkEl("wt-status").hidden = true;
+    renderPhases();
+    wkEl("wt-detail").hidden = false;
+    wkEl("wt-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function saveType() {
+    const status = wkEl("wt-status");
+    status.hidden = false;
+    const anchors = parseAnchors(wkEl<HTMLTextAreaElement>("wt-anchors").value);
+    if (typeof anchors === "string") { status.textContent = anchors; return; }
+    status.textContent = "Saving…";
+    const config = {
+      ...(editingTypeConfig ?? { blocks: [], cardDecks: [] }),
+      title: wkEl<HTMLInputElement>("wt-title").value.trim() || undefined,
+      phases: phasesDraft.map((p) => ({ title: p.title.trim(), ...(p.short?.trim() ? { short: p.short.trim() } : {}), minutes: Number(p.minutes) })),
+      clockFromSlide: Number(wkEl<HTMLInputElement>("wt-clock").value) || 1,
+      anchors,
+    };
+    try {
+      const res = await api("/api/admin/workshop-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingTypeId || undefined, name: wkEl<HTMLInputElement>("wt-name").value, config }) });
+      const data = (await res.json().catch(() => ({}))) as { type?: { id: string }; error?: string };
+      if (!res.ok || !data.type) { status.textContent = data.error || "Couldn't save the workshop type."; return; }
+      await loadWorkshopTypes();
+      const saved = typesCache.get(data.type.id);
+      if (saved) openTypeDetail(saved);
+      wkEl("wt-status").hidden = false;
+      wkEl("wt-status").textContent = "Saved. Bookings using this type pick it up the next time their page is opened.";
+    } catch {
+      status.textContent = "Couldn't save the workshop type.";
+    }
+  }
+
+  async function deleteType() {
+    if (!editingTypeId) return;
+    if (!window.confirm("Delete this workshop type? Its slides and notes are removed too.")) return;
+    const res = await api(`/api/admin/workshop-types?id=${encodeURIComponent(editingTypeId)}`, { method: "DELETE" });
+    if (res.ok) { wkEl("wt-detail").hidden = true; editingTypeId = null; await loadWorkshopTypes(); return; }
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    wkEl("wt-status").hidden = false;
+    wkEl("wt-status").textContent = data.error || "Couldn't delete the workshop type.";
+  }
+
+  wkEl("wt-new").addEventListener("click", () => openTypeDetail(null));
+  wkEl("wt-close").addEventListener("click", () => { wkEl("wt-detail").hidden = true; });
+  wkEl("wt-save").addEventListener("click", saveType);
+  wkEl("wt-delete").addEventListener("click", deleteType);
+  wkEl("wt-add-phase").addEventListener("click", () => {
+    if (phasesDraft.length >= 12) { wkEl("wt-status").hidden = false; wkEl("wt-status").textContent = "A workshop type can have up to 12 phases."; return; }
+    phasesDraft.push({ title: "", minutes: 5 });
+    renderPhases();
+    wkEl("wt-phases").querySelector<HTMLInputElement>(`[data-wt-f="title"][data-i="${phasesDraft.length - 1}"]`)?.focus();
+  });
+  wkEl("wt-list").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-wt-edit]");
+    const t = b ? typesCache.get(b.dataset.wtEdit as string) : null;
+    if (t) openTypeDetail(t);
+  });
+  wkEl("wt-phases").addEventListener("input", (e) => {
+    const el = e.target as HTMLInputElement;
+    const i = Number(el.dataset.i);
+    const f = el.dataset.wtF as "title" | "short" | "minutes" | undefined;
+    if (!f || !phasesDraft[i]) return;
+    if (f === "minutes") phasesDraft[i].minutes = Number(el.value);
+    else phasesDraft[i][f] = el.value;
+    updatePhaseTotal();
+  });
+  wkEl("wt-phases").addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    const mv = t.closest<HTMLElement>("[data-wt-move]");
+    const rm = t.closest<HTMLElement>("[data-wt-remove]");
+    if (mv) {
+      const i = Number(mv.dataset.i), j = i + Number(mv.dataset.wtMove);
+      if (phasesDraft[j]) { [phasesDraft[i], phasesDraft[j]] = [phasesDraft[j], phasesDraft[i]]; renderPhases(); }
+    } else if (rm && phasesDraft.length > 1) {
+      phasesDraft.splice(Number(rm.dataset.wtRemove), 1);
+      renderPhases();
+    }
+  });
 
   wkEl("workshops-new").addEventListener("click", () => openWorkshopDetail(null));
   wkEl("workshops-refresh").addEventListener("click", () => loadWorkshops());
@@ -3370,7 +3573,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (target === "customers") loadCustomers();
     if (target === "events") loadEvents();
     if (target === "objects") loadObjects();
-    if (target === "workshops") loadWorkshops();
+    if (target === "workshops") { loadWorkshopTypes(); loadWorkshops(); }
     if (target === "batch-drops") loadBatchDrops();
     if (target === "email") loadEmailTemplateSettings();
     if (target === "broadcasts") loadBroadcastStats();

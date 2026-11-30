@@ -978,6 +978,9 @@ model Workshop {
   // Random key for the facilitator's own link (/workshop?f=<key>). Students
   // use the short `code`; only the facilitator link shows the Facilitator tab.
   facilitatorKey String?  @unique @map("facilitator_key") @db.VarChar(24)
+  // Which workshop type this booking runs (timings, slides, page). Null = the built-in school workshop.
+  typeId       String?   @map("type_id") @db.Uuid
+  type         WorkshopType? @relation(fields: [typeId], references: [id], onDelete: SetNull)
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
   feedback     WorkshopFeedback[]
@@ -986,7 +989,38 @@ model Workshop {
   facilitatorFeedback WorkshopFacilitatorFeedback[]
 
   @@index([active, expiresAt])
+  @@index([typeId])
   @@map("workshops")
+}
+
+// A reusable workshop template, edited in Admin > Workshops > Workshop types. `config` holds the phases and
+// minutes, where the clock starts, which slide starts which phase, the page blocks and the prompt-card decks
+// (validated by src/lib/workshopTypeConfig.ts). The slide pictures live in WorkshopTypeSlide.
+model WorkshopType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @db.VarChar(120)
+  config    Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  workshops Workshop[]
+  slides    WorkshopTypeSlide[]
+
+  @@map("workshop_types")
+}
+
+// One uploaded slide of a workshop type: the picture (compressed to WebP in the browser) and its speaker notes.
+model WorkshopTypeSlide {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  typeId      String   @map("type_id") @db.Uuid
+  type        WorkshopType @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  n           Int
+  image       Bytes?
+  contentType String   @default("image/webp") @map("content_type") @db.VarChar(40)
+  notes       String?
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([typeId, n])
+  @@map("workshop_type_slides")
 }
 
 // ---------------------------------------------------------------------------

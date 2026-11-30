@@ -60,6 +60,8 @@ const WorkshopSchema = z.object({
     .optional()
     .or(z.literal('')),
   teams: z.coerce.number().int().min(1).max(40).default(9),
+  // Which workshop type the booking runs. Blank / null = the built-in school workshop.
+  typeId: z.string().uuid().optional().nullable().or(z.literal('')),
   notes: z.string().trim().max(2000).optional().nullable(),
   active: z.boolean().default(true),
   // Optional manual cut-off (YYYY-MM-DD, end of that day UTC). Blank = date + 3 days.
@@ -82,6 +84,7 @@ const SELECT = {
   active: true,
   expiresAt: true,
   facilitatorKey: true,
+  typeId: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -150,7 +153,7 @@ export default async function handler(req: any, res: any): Promise<any> {
       const formatted = formatZodError(parsed.error);
       return sendJson(res, 400, { error: formatted.message, fieldErrors: formatted.fieldErrors });
     }
-    const { id, code, workshopDate, expiresOn, notes, facilitatorKey: customKey, ...rest } = parsed.data;
+    const { id, code, workshopDate, expiresOn, notes, facilitatorKey: customKey, typeId, ...rest } = parsed.data;
 
     try {
       let finalCode = code || '';
@@ -199,8 +202,14 @@ export default async function handler(req: any, res: any): Promise<any> {
         }
       }
 
+      if (typeId) {
+        const type = await prisma.workshopType.findUnique({ where: { id: typeId }, select: { id: true } });
+        if (!type) return sendJson(res, 400, { error: 'That workshop type no longer exists. Pick another one.' });
+      }
+
       const data: Record<string, unknown> = {
         ...rest,
+        typeId: typeId || null,
         code: finalCode,
         notes: notes || null,
         workshopDate: workshopDate ? new Date(`${workshopDate}T00:00:00.000Z`) : null,

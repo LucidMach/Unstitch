@@ -237,6 +237,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
             </div>
           </div>
         </div>
+        <!-- A booking that runs a custom workshop type: the page is built from the type's settings (see applyType). -->
+        <div class="wk-wrap wk-wrap--wide wk-custom" data-wk-custom hidden></div>
       </section>
 
       <!-- ===== FACILITATOR ===== -->
@@ -613,6 +615,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 
   /* participants */
+  .wk-custom { padding-bottom: 64px; }
   .wk-hero { padding: 28px 0 4px; }
   .wk-hero__title { font-family: var(--font-display); font-size: clamp(2.1rem, 7vw, 3.6rem); line-height: 1.04; letter-spacing: -0.02em; margin: 0 0 10px; }
   .wk-hero__lead { font-size: 1.2rem; line-height: 1.4; margin: 0 0 14px; max-width: 60ch; }
@@ -958,12 +961,17 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
 
   type Phase = { id: string; title: string; short?: string; minutes: number; summary: string; say: string };
   type Workshop = { code: string; schoolName: string; workshopDate: string | null; teams: number };
+  // A custom workshop type, as GET /api/workshop returns it (config is checked server-side by workshopTypeConfig.ts).
+  type WorkshopTypeInfo = {
+    id: string; name: string; slides?: number;
+    config: { title?: string; phases: { title: string; short?: string; minutes: number }[]; clockFromSlide: number; anchors: Record<string, number> };
+  };
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
   const $$ = <T extends HTMLElement>(sel: string) => Array.from(document.querySelectorAll(sel)) as T[];
 
   const phases: Phase[] = JSON.parse($("#wk-phases").textContent || "[]");
-  const TOTAL_MS = phases.reduce((n, p) => n + p.minutes * 60000, 0);
+  let TOTAL_MS = phases.reduce((n, p) => n + p.minutes * 60000, 0);
 
   // ---------------------------------------------------------------- gate
   const gate = $("[data-wk-gate]");
@@ -989,9 +997,10 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   let currentWorkshop: Workshop | null = null;
   let facilitatorKey = "";
 
-  function openHub(w: Workshop, role: "student" | "facilitator") {
+  function openHub(w: Workshop, role: "student" | "facilitator", type?: WorkshopTypeInfo | null) {
     isFacilitator = role === "facilitator";
     currentWorkshop = w;
+    if (type) applyType(type, w);
     gate.hidden = true;
     hub.hidden = false;
     $("[data-wk-meta]").hidden = false;
@@ -1018,7 +1027,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     try {
       const res = await fetch(`/api/workshop?${param}=${encodeURIComponent(sent)}`, { headers: { Accept: "application/json" } });
       if (res.ok) {
-        const data = (await res.json()) as { role: "student" | "facilitator"; workshop: Workshop };
+        const data = (await res.json()) as { role: "student" | "facilitator"; workshop: Workshop; type?: WorkshopTypeInfo };
         // Keep whichever link opened the page, so a refresh lands in the same place.
         // A typed /workshop-NAME link already says everything, so its address is left alone.
         if (!keepUrl) {
@@ -1028,7 +1037,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           history.replaceState(null, "", url.toString());
         }
         if (kind === "key" && data.role === "facilitator") facilitatorKey = sent;
-        openHub(data.workshop, data.role === "facilitator" ? "facilitator" : "student");
+        openHub(data.workshop, data.role === "facilitator" ? "facilitator" : "student", data.type);
         return;
       }
       if (res.status === 404) showGateMessage(kind === "key" ? "That facilitator link isn't valid. Check you copied all of it." : "We can't find that code. Check it and try again.");
@@ -1486,7 +1495,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   const clockEl = $("[data-wk-clock]");
   const projClock = $("[data-wk-proj-clock]");
   const toggleBtn = $<HTMLButtonElement>("[data-wk-toggle]");
-  const runItems = $$<HTMLButtonElement>("[data-wk-jump]");
+  const runItems = () => $$<HTMLButtonElement>("[data-wk-jump]");
   const proj = $("[data-wk-proj]");
   const clockView = $("[data-wk-clockview]");
   const stages = $$("[data-wk-stage]");
@@ -1692,6 +1701,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
 
   let deckBroken = false;
   function paintStage(st: HTMLElement) {
+    if (!deckCfg.count) return; // a workshop type without slides: nothing to draw
     const img = st.querySelector<HTMLImageElement>("[data-wk-stage-img]")!;
     const src = slideSrc(slide);
     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
@@ -1724,7 +1734,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   }
 
   async function loadNotes() {
-    if (slideNotes.length) return;
+    if (slideNotes.length || !deckCfg.count) return;
     try {
       const res = await fetch(deckCfg.notesUrl);
       if (res.ok) slideNotes = ((await res.json()) as { slides: SlideNote[] }).slides;
@@ -1821,6 +1831,72 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     };
     next();
   }
+  // ----- a booking that runs a custom workshop type
+  // Swaps in the type's phases and deck settings (before anything is drawn), restarts the countdown, rebuilds
+  // the run of show, and replaces the school workshop's participant page with one built from the type.
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function applyType(type: WorkshopTypeInfo, w: Workshop) {
+    const cfg = type.config;
+    phases.splice(0, phases.length, ...cfg.phases.map((p, i) => ({ id: `p${i + 1}`, title: p.title, short: p.short, minutes: p.minutes, summary: "", say: "" })));
+    TOTAL_MS = phases.reduce((n, p) => n + p.minutes * 60000, 0);
+    deckCfg.count = type.slides ?? 0;
+    deckCfg.anchors = cfg.anchors || {};
+    deckCfg.clockFromSlide = cfg.clockFromSlide || 1;
+    deckCfg.qr = [];
+    idx = 0; running = false; finished = false; slide = 1;
+    remaining = phases[0].minutes * 60000;
+
+    // run of show (facilitator)
+    const run = $("[data-wk-run]");
+    run.replaceChildren(...phases.map((p, i) => {
+      const li = el("li");
+      const b = el("button", "wk-run__item");
+      b.dataset.wkJump = String(i);
+      const num = el("span", "wk-plan__num", String(i + 1));
+      const body = el("span", "wk-run__body");
+      const title = el("span", "wk-plan__title", `${p.title} `);
+      title.append(el("span", "wk-plan__min", `${p.minutes} min`));
+      body.append(title);
+      b.append(num, body);
+      li.append(b);
+      return li;
+    }));
+    const pres = document.querySelector<HTMLElement>(".wk-pres");
+    if (pres) pres.style.display = deckCfg.count ? "" : "none";
+
+    // participant page
+    const panel = $("#panel-participants");
+    Array.from(panel.children).forEach((c) => { if (!c.hasAttribute("data-wk-custom")) (c as HTMLElement).style.display = "none"; });
+    const box = $("[data-wk-custom]");
+    const hero = el("div", "wk-hero");
+    hero.append(el("p", "wk-eyebrow", "Today's workshop"), el("h1", "wk-hero__title", cfg.title || type.name));
+    const facts = el("ul", "wk-facts");
+    const total = el("li");
+    total.append(el("strong", "", String(TOTAL_MS / 60000)), " minutes");
+    facts.append(total);
+    hero.append(facts);
+    const plan = el("section", "wk-plan-band");
+    plan.append(el("h2", "wk-h2", "Plan for the session"));
+    const list = el("ol", "wk-mini");
+    phases.forEach((p, i) => {
+      const li = el("li", `wk-mini__item wk-mini__item--${i % 2}`);
+      li.style.setProperty("--min", String(p.minutes));
+      li.append(el("span", "wk-mini__num", String(i + 1)), el("span", "wk-mini__title", p.title), el("span", "wk-mini__min", `${p.minutes} min`));
+      list.append(li);
+    });
+    plan.append(list);
+    box.replaceChildren(hero, plan);
+    box.hidden = false;
+    document.title = `${cfg.title || type.name} | Unstitch`;
+    void w;
+    render();
+  }
+
   function onFacilitatorReady(wantProjector: boolean) {
     if (!isFacilitator || deckReady) return;
     deckReady = true;
@@ -1856,7 +1932,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     toggleBtn.disabled = finished;
     ($("[data-wk-prev]") as HTMLButtonElement).disabled = idx === 0;
     ($("[data-wk-next]") as HTMLButtonElement).disabled = idx === phases.length - 1;
-    runItems.forEach((b, i) => {
+    runItems().forEach((b, i) => {
       b.classList.toggle("is-current", i === idx);
       b.classList.toggle("is-done", i < idx);
       if (i === idx) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
@@ -1918,7 +1994,10 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   $("[data-wk-reset]").addEventListener("click", () => {
     if (idx === 0 && !running && remaining === phases[0].minutes * 60000 && slide === 1 || window.confirm("Reset the countdown and the slides to the start?")) { goTo(0, false); slide = 1; render(); }
   });
-  runItems.forEach((b) => b.addEventListener("click", () => goTo(Number(b.dataset.wkJump), false)));
+  $("[data-wk-run]").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-wk-jump]");
+    if (b) goTo(Number(b.dataset.wkJump), false);
+  });
   setInterval(tick, 250);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { tick(); if (running) holdScreenAwake(); } });
   render();
@@ -1938,6 +2017,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   function openProjector(fullscreen = true) {
     proj.hidden = false;
     document.body.style.overflow = "hidden";
+    if (!deckCfg.count) setClockView(true); // no slides: show the big clock
     primeAudio();
     if (fullscreen) (proj.requestFullscreen?.() as Promise<void> | undefined)?.catch?.(() => {});
     $<HTMLButtonElement>("[data-wk-proj-close]").focus({ preventScroll: true });

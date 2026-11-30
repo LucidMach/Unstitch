@@ -3,7 +3,7 @@
 //
 // GET  /api/workshop?code=ABC234   (the student and teacher QR link)
 // GET  /api/workshop?key=<key>     (the facilitator's own link)
-//   200 -> { role: 'student' | 'facilitator',
+//   200 -> { role: 'student' | 'facilitator',  (plus `type: { id, name, config }` when the booking runs a custom workshop type)
 //            workshop: { code, schoolName, workshopDate, teams } }
 //   404 -> unknown code or key
 //   410 -> exists but is switched off, or (student code only) has expired. The facilitator link never expires;
@@ -41,6 +41,7 @@ import { z } from 'zod';
 import { sendJson, parseRequestBody, formatZodError } from '../lib/apiHelper.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import prisma from '../lib/prisma.js';
+import { readTypeConfig } from '../lib/workshopTypeConfig.js';
 import {
   schoolQuestions,
   studentStatements,
@@ -373,7 +374,7 @@ export default async function handler(req: any, res: any): Promise<any> {
   }
 
   try {
-    const select = { code: true, schoolName: true, workshopDate: true, teams: true, active: true, expiresAt: true } as const;
+    const select = { code: true, schoolName: true, workshopDate: true, teams: true, active: true, expiresAt: true, type: { select: { id: true, name: true, config: true } } } as const;
     const row = bykey
       ? await prisma.workshop.findFirst({ where: { facilitatorKey: { equals: key, mode: 'insensitive' } }, select })
       : await prisma.workshop.findUnique({ where: { code }, select });
@@ -391,6 +392,8 @@ export default async function handler(req: any, res: any): Promise<any> {
         workshopDate: row.workshopDate ? row.workshopDate.toISOString().slice(0, 10) : null,
         teams: row.teams,
       },
+      // The workshop type this booking runs (phases, slides, page blocks). Absent = the built-in school workshop.
+      ...(row.type ? { type: { id: row.type.id, name: row.type.name, config: readTypeConfig(row.type.config) } } : {}),
     });
   } catch (err) {
     console.error('[workshop] Lookup failed:', err);
