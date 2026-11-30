@@ -315,8 +315,13 @@ export const facilitatorSections = {
   bHint: "Quick checks that help us improve how it runs.",
   c: "Short questions",
   d: "Reflection",
-  onboarding: "Your onboarding",
-  onboardingHint: "For guest and casual facilitators. About 2 minutes, and optional.",
+  onboarding: "Your facilitation experience with Unstitch",
+  onboardingHint: "For guest and casual facilitators. (~2 minutes, optional)",
+  ended: {
+    title: "That's a wrap! Share your reflection",
+    body: "Takes about 3 minutes, share your thoughts while they are fresh in mind.",
+    button: "Start my reflection",
+  },
 } as const;
 
 /**
@@ -326,7 +331,7 @@ export const facilitatorSections = {
 export const facilitatorOnboarding = {
   popup: {
     title: "Are you a guest facilitator?",
-    body: "We'd love quick feedback on your onboarding (takes ~2 mins).",
+    body: "We'd love quick feedback on your experience as a facilitator with Unstitch (takes ~2 mins).",
     yes: "Yes, I'll share",
     later: "Not now",
     never: "No, don't ask again",
@@ -355,9 +360,18 @@ export const facilitatorOnboarding = {
     ] as Choice[],
     otherPlaceholder: "Which one?",
   },
-  missing: { label: "What was missing, unclear, or worth changing in the onboarding?" },
+  missing: { label: "What was missing, unclear or worth changing in the onboarding?" },
   more: { label: "Anything else you'd like to share?", hint: "Optional" },
-  contact: { label: "Your name or email", hint: "Optional. Leave blank to stay anonymous." },
+  future: {
+    label: "Would you like us to contact you about facilitating future workshops?",
+    choices: [
+      { v: "yes", label: "Yes, please" },
+      { v: "maybe", label: "Maybe, keep me in mind" },
+      { v: "no", label: "Not right now" },
+    ] as Choice[],
+    needContact: "Add an email or phone number above so we can reach you, or choose \"Not right now\".",
+  },
+  contact: { label: "Your name and contact details", hint: "Optional. Add an email or phone number if you'd like to hear about future workshops." },
 } as const;
 
 // ------------------------------------------------------------------- helpers

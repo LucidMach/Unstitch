@@ -122,6 +122,7 @@ const FacilitatorAnswers = z.object({
     helpedOther: text(200),
     missing: text(2000),
     more: text(2000),
+    future: oneOf(facilitatorOnboarding.future.choices),
     contact: text(200),
   }).default({}),
 });
