@@ -5,7 +5,7 @@
 // small and flat: it is stored as one JSON value, so adding an option here needs no database change.
 
 import { z } from 'zod';
-import { DECK_COLOR_KEYS } from './deckColors';
+import { DECK_COLOR_KEYS } from './deckColors.js';
 
 export const MAX_PHASES = 12;
 
