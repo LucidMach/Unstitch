@@ -781,6 +781,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <label style="margin-top: 10px;">When a slide starts a phase <span class="admin-muted">(optional; set it on each slide above, or one per line here, like <code>16 = 2</code>: reaching slide 16 moves the countdown to phase 2. It only moves forward. Press Save workshop type to keep it.)</span>
             <textarea id="wt-anchors" rows="3" placeholder="1 = 1&#10;16 = 2"></textarea>
           </label>
+          <h4 style="margin: 18px 0 6px;">Teacher feedback form</h4>
+          <label style="display: flex; gap: 8px; align-items: center; font-weight: 500;"><input id="wt-tf-on" type="checkbox" style="width: auto;" /> Use this type's own teacher questions <span class="admin-muted">(off = the standard school workshop questions)</span></label>
+          <div id="wt-tf" hidden style="margin-top: 8px;">
+            <div class="admin-grid">
+              <label>Form heading <span class="admin-muted">(blank = "Teacher feedback")</span><input id="wt-tf-title" type="text" maxlength="120" /></label>
+              <label>Short introduction <span class="admin-muted">(optional)</span><input id="wt-tf-intro" type="text" maxlength="600" /></label>
+            </div>
+            <div id="wt-tf-qs" style="display: grid; gap: 10px; margin-top: 10px;"></div>
+            <div style="margin-top: 8px;"><button type="button" id="wt-tf-add" class="btn-ghost btn-ghost--small">+ Add question</button> <span class="admin-muted">Up to 20. Press Save workshop type to keep your changes. Teachers see it on the hub's Teacher feedback tab and on their QR link.</span></div>
+          </div>
           <div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap;">
             <button type="button" id="wt-save" class="btn-primary btn-primary--small">Save workshop type</button>
             <button type="button" id="wt-close" class="btn-ghost btn-ghost--small">Close</button>
@@ -2930,9 +2940,11 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   type AdminTeacherFeedback = {
     id: string; engagement: string; observed: string[]; appropriate: string; valuable: string | null;
     improve: string | null; recommend: string; hidden: boolean; createdAt: string;
+    answers?: Record<string, string | string[] | number> | null;
   };
   type AdminFacilitatorFeedback = { id: string; answers: Record<string, any>; createdAt: string };
   let teacherCache: AdminTeacherFeedback[] = [];
+  let teacherFormCache: AdminTeacherForm | null = null; // the booking's own teacher questions, when its type has them
   let schoolCache: AdminSchoolFeedback[] = [];
   let facilitatorCache: AdminFacilitatorFeedback[] = [];
   let feedbackCache: AdminFeedback[] = [];
@@ -3046,10 +3058,11 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
         status.textContent = `Couldn't load feedback. ${reason || "Run pnpm db:generate then pnpm db:push if you haven't since the update."}`;
         return;
       }
-      const data = (await res.json()) as { feedback: AdminFeedback[]; teacherFeedback?: AdminTeacherFeedback[]; facilitatorFeedback?: AdminFacilitatorFeedback[]; schoolFeedback?: AdminSchoolFeedback[] };
+      const data = (await res.json()) as { feedback: AdminFeedback[]; teacherFeedback?: AdminTeacherFeedback[]; facilitatorFeedback?: AdminFacilitatorFeedback[]; schoolFeedback?: AdminSchoolFeedback[]; teacherForm?: AdminTeacherForm | null };
       feedbackCache = data.feedback;
       schoolCache = data.schoolFeedback || [];
       teacherCache = data.teacherFeedback || [];
+      teacherFormCache = data.teacherForm || null;
       facilitatorCache = data.facilitatorFeedback || [];
       renderWorkshopFeedback();
     } catch {
@@ -3106,6 +3119,30 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     const t = teacherCache.filter((x) => !x.hidden);
     if (!teacherCache.length) {
       wkEl("wk-teacher-list").innerHTML = `<p class="admin-muted">No teacher feedback yet. The teacher link is on the last slide (QR) or at /workshop/teacher?c=CODE.</p>`;
+    } else if (teacherFormCache) {
+      // The type's own questions: a summary per question, then each teacher's answers.
+      const form = teacherFormCache;
+      const answered = t.filter((x) => x.answers);
+      const fmt = (v: string | string[] | number | undefined) => (Array.isArray(v) ? v.join("; ") : v === undefined ? "" : String(v));
+      const summary = form.questions.map((q, i) => {
+        const vals = answered.map((x) => x.answers![q.key]).filter((v) => v !== undefined);
+        if (q.kind === "text") return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> ${vals.length} written answer${vals.length === 1 ? "" : "s"} below</p>`;
+        if (q.kind === "scale") {
+          const nums = vals.map(Number);
+          const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : "–";
+          const c = countBy(nums.map(String));
+          return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> average <strong>${avg}</strong> of 5 (${[1, 2, 3, 4, 5].map((n) => `${n}: ${c[String(n)] || 0}`).join(" · ")})</p>`;
+        }
+        const c = countBy(vals.flatMap((v) => (Array.isArray(v) ? v : [String(v)])));
+        return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> ${q.choices.map((ch) => `${esc(ch)}: <strong>${c[ch] || 0}</strong>`).join(" · ")}</p>`;
+      }).join("");
+      wkEl("wk-teacher-list").innerHTML = `${summary}<div style="height: 6px;"></div>${teacherCache.map((x) => `
+        <div style="display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 8px 0; border-top: 1px solid #e8e5df; ${x.hidden ? "opacity: 0.5;" : ""}">
+          <div>${x.answers
+            ? form.questions.filter((q) => x.answers![q.key] !== undefined).map((q) => `<span class="admin-muted">${esc(q.label)}</span> ${esc(fmt(x.answers![q.key]))}`).join("<br>")
+            : `<span class="admin-muted">Answered the standard form: ${esc(labelFor(teacherForm.engagement.choices, x.engagement))} · ${esc(labelFor(teacherForm.appropriate.choices, x.appropriate))} · recommend: ${esc(labelFor(teacherForm.recommend.choices, x.recommend))}</span>`}</div>
+          ${hideBtn(x.id, x.hidden, "teacher")}
+        </div>`).join("")}`;
     } else {
       const dist = (key: "engagement" | "appropriate" | "recommend", choices: readonly { v: string; label: string }[]) => {
         const c = countBy(t.map((x) => x[key]));
@@ -3259,6 +3296,18 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   }
 
   function exportTeacherCsv() {
+    if (teacherFormCache) {
+      const form = teacherFormCache;
+      downloadCsv(
+        "teacher-feedback",
+        [...form.questions.map((q, i) => `${i + 1}. ${q.label}`), "Hidden", "Submitted"],
+        teacherCache.map((x) => [
+          ...form.questions.map((q) => { const v = x.answers?.[q.key]; return Array.isArray(v) ? v.join("; ") : v === undefined ? "" : String(v); }),
+          x.hidden ? "yes" : "no", x.createdAt,
+        ]),
+      );
+      return;
+    }
     downloadCsv(
       "teacher-feedback",
       ["Engagement", "Observed", "Age and ability fit", "Most valuable", "Struggled with / improve", "Would recommend", "Hidden", "Submitted"],
@@ -3355,13 +3404,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   type AdminPhase = { title: string; short?: string; minutes: number };
   type AdminType = {
     id: string; name: string; bookings: number; slides: number; slideInfo: { n: number; notes: string; v: number }[];
-    config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: unknown[]; cardDecks: unknown[] };
+    config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: unknown[]; cardDecks: unknown[]; teacherForm?: AdminTeacherForm };
   };
+  type AdminTeacherQuestion = { key: string; label: string; kind: "single" | "multi" | "text" | "scale"; hint?: string; choices: string[]; low?: string; high?: string; required: boolean };
+  type AdminTeacherForm = { title?: string; intro?: string; questions: AdminTeacherQuestion[] };
   const typesCache = new Map<string, AdminType>();
   let editingTypeId: string | null = null;
   let editingTypeConfig: AdminType["config"] | null = null;
   let phasesDraft: AdminPhase[] = [];
   let slidesDraft: { n: number; notes: string; v: number }[] = [];
+  let tfDraft: AdminTeacherQuestion[] = [];
 
   function fillTypeDropdown() {
     const sel = wkEl<HTMLSelectElement>("wk-type");
@@ -3528,6 +3580,58 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     return false;
   }
 
+  // ----- the type's own teacher feedback form
+  const newQuestionKey = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const KIND_LABELS: Record<AdminTeacherQuestion["kind"], string> = { single: "Pick one", multi: "Pick several", text: "Written answer", scale: "Scale, 1 to 5" };
+  const STARTER_QUESTIONS = (): AdminTeacherQuestion[] => [
+    { key: newQuestionKey(), label: "How engaged were participants throughout the workshop?", kind: "scale", low: "Not engaged", high: "Very engaged", choices: [], required: false },
+    { key: newQuestionKey(), label: "What did you find most valuable?", kind: "text", choices: [], required: false },
+    { key: newQuestionKey(), label: "What could be improved?", kind: "text", choices: [], required: false },
+  ];
+
+  function renderTeacherEditor() {
+    wkEl("wt-tf").hidden = !wkEl<HTMLInputElement>("wt-tf-on").checked;
+    wkEl("wt-tf-qs").innerHTML = tfDraft.map((q, i) => `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
+        <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 150px auto; gap: 6px; align-items: center;">
+          <strong class="admin-muted">${i + 1}</strong>
+          <input type="text" data-tf-f="label" data-i="${i}" value="${esc(q.label)}" maxlength="300" placeholder="Question wording" aria-label="Question ${i + 1} wording" />
+          <select data-tf-f="kind" data-i="${i}" aria-label="Question ${i + 1} type">${(Object.keys(KIND_LABELS) as AdminTeacherQuestion["kind"][]).map((k) => `<option value="${k}" ${q.kind === k ? "selected" : ""}>${KIND_LABELS[k]}</option>`).join("")}</select>
+          <span style="white-space: nowrap;"><button type="button" class="btn-ghost btn-ghost--small" data-tf-move="-1" data-i="${i}" aria-label="Move question up" ${i === 0 ? "disabled" : ""}>&uarr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-tf-move="1" data-i="${i}" aria-label="Move question down" ${i === tfDraft.length - 1 ? "disabled" : ""}>&darr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-tf-remove="${i}" aria-label="Remove question">&times;</button></span>
+        </div>
+        ${q.kind === "single" || q.kind === "multi" ? `<textarea data-tf-f="choices" data-i="${i}" rows="3" placeholder="One answer per line (at least two)" aria-label="Question ${i + 1} answers">${esc(q.choices.join("\n"))}</textarea>` : ""}
+        ${q.kind === "scale" ? `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;"><input type="text" data-tf-f="low" data-i="${i}" value="${esc(q.low || "")}" maxlength="40" placeholder="Label for 1 (optional)" aria-label="Question ${i + 1} label for 1" /><input type="text" data-tf-f="high" data-i="${i}" value="${esc(q.high || "")}" maxlength="40" placeholder="Label for 5 (optional)" aria-label="Question ${i + 1} label for 5" /></div>` : ""}
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center;">
+          <input type="text" data-tf-f="hint" data-i="${i}" value="${esc(q.hint || "")}" maxlength="200" placeholder="Small hint under the question (optional)" aria-label="Question ${i + 1} hint" />
+          <label style="display: flex; gap: 6px; align-items: center; font-weight: 500; white-space: nowrap;"><input type="checkbox" data-tf-f="required" data-i="${i}" ${q.required ? "checked" : ""} style="width: auto;" /> Required</label>
+        </div>
+      </div>`).join("");
+  }
+
+  /** The form to save, or an error message to show. Returns null when the type uses the standard questions. */
+  function buildTeacherForm(): AdminTeacherForm | string | null {
+    if (!wkEl<HTMLInputElement>("wt-tf-on").checked) return null;
+    if (!tfDraft.length) return "Add at least one teacher question, or turn the custom form off.";
+    for (let i = 0; i < tfDraft.length; i++) {
+      const q = tfDraft[i];
+      if (!q.label.trim()) return `Teacher question ${i + 1} needs its wording.`;
+      if ((q.kind === "single" || q.kind === "multi") && q.choices.map((c) => c.trim()).filter(Boolean).length < 2) return `Teacher question ${i + 1} needs at least two answers (one per line).`;
+    }
+    return {
+      ...(wkEl<HTMLInputElement>("wt-tf-title").value.trim() ? { title: wkEl<HTMLInputElement>("wt-tf-title").value.trim() } : {}),
+      ...(wkEl<HTMLInputElement>("wt-tf-intro").value.trim() ? { intro: wkEl<HTMLInputElement>("wt-tf-intro").value.trim() } : {}),
+      questions: tfDraft.map((q) => ({
+        key: q.key,
+        label: q.label.trim(),
+        kind: q.kind,
+        ...(q.hint?.trim() ? { hint: q.hint.trim() } : {}),
+        choices: q.kind === "single" || q.kind === "multi" ? q.choices.map((c) => c.trim()).filter(Boolean) : [],
+        ...(q.kind === "scale" && q.low?.trim() ? { low: q.low.trim() } : {}),
+        ...(q.kind === "scale" && q.high?.trim() ? { high: q.high.trim() } : {}),
+        required: q.required,
+      })),
+    };
+  }
+
   function openTypeDetail(t: AdminType | null) {
     editingTypeId = t ? t.id : null;
     editingTypeConfig = t ? t.config : null;
@@ -3541,6 +3645,12 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl("wt-status").hidden = true;
     slidesDraft = (t?.slideInfo ?? []).map((x) => ({ ...x }));
     slideMsg("");
+    const tform = t?.config.teacherForm;
+    wkEl<HTMLInputElement>("wt-tf-on").checked = !!tform;
+    wkEl<HTMLInputElement>("wt-tf-title").value = tform?.title ?? "";
+    wkEl<HTMLInputElement>("wt-tf-intro").value = tform?.intro ?? "";
+    tfDraft = (tform?.questions ?? []).map((q) => ({ ...q, choices: [...q.choices] }));
+    renderTeacherEditor();
     renderPhases();
     renderSlides();
     wkEl("wt-detail").hidden = false;
@@ -3552,6 +3662,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     status.hidden = false;
     const anchors = parseAnchors(wkEl<HTMLTextAreaElement>("wt-anchors").value);
     if (typeof anchors === "string") { status.textContent = anchors; return false; }
+    const tform = buildTeacherForm();
+    if (typeof tform === "string") { status.textContent = tform; return false; }
     status.textContent = "Saving…";
     const config = {
       ...(editingTypeConfig ?? { blocks: [], cardDecks: [] }),
@@ -3559,6 +3671,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       phases: phasesDraft.map((p) => ({ title: p.title.trim(), ...(p.short?.trim() ? { short: p.short.trim() } : {}), minutes: Number(p.minutes) })),
       clockFromSlide: Number(wkEl<HTMLInputElement>("wt-clock").value) || 1,
       anchors,
+      teacherForm: tform ?? undefined,
     };
     try {
       const res = await api("/api/admin/workshop-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingTypeId || undefined, name: wkEl<HTMLInputElement>("wt-name").value, config }) });
@@ -3659,6 +3772,38 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       return true;
     } catch { slideMsg("Couldn't reach the server. Try again."); return false; }
   }
+  wkEl("wt-tf-on").addEventListener("change", () => {
+    if (wkEl<HTMLInputElement>("wt-tf-on").checked && !tfDraft.length) tfDraft = STARTER_QUESTIONS();
+    renderTeacherEditor();
+  });
+  wkEl("wt-tf-add").addEventListener("click", () => {
+    if (tfDraft.length >= 20) { wkEl("wt-status").hidden = false; wkEl("wt-status").textContent = "A teacher form can have up to 20 questions."; return; }
+    tfDraft.push({ key: newQuestionKey(), label: "", kind: "single", choices: [], required: false });
+    renderTeacherEditor();
+    wkEl("wt-tf-qs").querySelector<HTMLInputElement>(`[data-tf-f="label"][data-i="${tfDraft.length - 1}"]`)?.focus();
+  });
+  wkEl("wt-tf-qs").addEventListener("input", (e) => {
+    const el = e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+    const f = el.dataset.tfF;
+    const q = tfDraft[Number(el.dataset.i)];
+    if (!f || !q) return;
+    if (f === "choices") q.choices = el.value.split("\n");
+    else if (f === "required") q.required = (el as HTMLInputElement).checked;
+    else if (f === "kind") { q.kind = el.value as AdminTeacherQuestion["kind"]; renderTeacherEditor(); }
+    else (q as any)[f] = el.value;
+  });
+  wkEl("wt-tf-qs").addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    const mv = t.closest<HTMLElement>("[data-tf-move]");
+    const rm = t.closest<HTMLElement>("[data-tf-remove]");
+    if (mv) {
+      const i = Number(mv.dataset.i), j = i + Number(mv.dataset.tfMove);
+      if (tfDraft[j]) { [tfDraft[i], tfDraft[j]] = [tfDraft[j], tfDraft[i]]; renderTeacherEditor(); }
+    } else if (rm) {
+      tfDraft.splice(Number(rm.dataset.tfRemove), 1);
+      renderTeacherEditor();
+    }
+  });
   wkEl("wt-phases").addEventListener("change", () => renderSlides());
   wkEl("wt-anchors").addEventListener("change", () => renderSlides());
   wkEl("wt-list").addEventListener("click", (e) => {

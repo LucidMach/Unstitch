@@ -1072,12 +1072,15 @@ model WorkshopTeacherFeedback {
   workshopId   String   @map("workshop_id") @db.Uuid
   workshop     Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
   submissionId String   @unique @map("submission_id") @db.VarChar(64)
-  engagement   String   @db.VarChar(20)
+  // The built-in school workshop's fixed questions. They are empty for a custom workshop type, whose
+  // teacher form is edited in Admin and stored in `answers` instead (key -> answer).
+  engagement   String?  @db.VarChar(20)
   observed     String[]
-  appropriate  String   @db.VarChar(20)
+  appropriate  String?  @db.VarChar(20)
   valuable     String?  @db.VarChar(1500)
   improve      String?  @db.VarChar(1500)
-  recommend    String   @db.VarChar(20)
+  recommend    String?  @db.VarChar(20)
+  answers      Json?
   hidden       Boolean  @default(false)
   createdAt    DateTime @default(now()) @map("created_at")
 

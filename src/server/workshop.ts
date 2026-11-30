@@ -23,6 +23,8 @@
 //       teamName?, whatWeMade?, interesting?, wouldChange? }
 //   kind "teacher" (sent with the student `code`, or with the facilitator `key` from the Teacher feedback tab):
 //     { code | key, submissionId, engagement, observed[], appropriate, valuable?, improve?, recommend }
+//     A booking whose workshop type has its own teacher form sends { code | key, submissionId, answers: { <question key>: answer } }
+//     instead (checked against that form by checkTeacherAnswers).
 //   kind "facilitator" (sent with the facilitator `key`, so students cannot send it):
 //     { key, submissionId, answers: { outcomes, delivery, checks, open, onboarding } }
 //   kind "school" (sent with `code`; the teacher liaison and other school staff):
@@ -46,7 +48,7 @@ import { z } from 'zod';
 import { sendJson, parseRequestBody, formatZodError } from '../lib/apiHelper.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import prisma from '../lib/prisma.js';
-import { readTypeConfig } from '../lib/workshopTypeConfig.js';
+import { readTypeConfig, checkTeacherAnswers } from '../lib/workshopTypeConfig.js';
 import {
   schoolQuestions,
   studentStatements,
@@ -132,6 +134,13 @@ const FacilitatorAnswers = z.object({
     contact: text(200),
   }).default({}),
 });
+
+const TeacherEnvelopeSchema = z.object({
+  code: codeField.optional(),
+  key: keyField.optional(),
+  submissionId: submissionField,
+  answers: z.record(z.string(), z.unknown()),
+}).refine((v) => !!v.code !== !!v.key, { message: 'Send the workshop code or the facilitator link' });
 
 const NotesSchema = z.object({
   key: keyField,
@@ -251,7 +260,9 @@ export default async function handler(req: any, res: any): Promise<any> {
     if (kind !== 'student' && kind !== 'teacher' && kind !== 'facilitator' && kind !== 'notes' && kind !== 'school') {
       return sendJson(res, 400, { error: 'Unknown feedback type' });
     }
-    const schema = kind === 'teacher' ? TeacherSchema : kind === 'facilitator' ? FacilitatorSchema : kind === 'notes' ? NotesSchema : kind === 'school' ? SchoolSchema : StudentSchema;
+    // A custom teacher form sends `answers` (and none of the fixed questions); it is checked after the booking is found.
+    const customTeacher = kind === 'teacher' && body && typeof body === 'object' && body.answers !== undefined;
+    const schema = customTeacher ? TeacherEnvelopeSchema : kind === 'teacher' ? TeacherSchema : kind === 'facilitator' ? FacilitatorSchema : kind === 'notes' ? NotesSchema : kind === 'school' ? SchoolSchema : StudentSchema;
     const parsed = (schema as z.ZodTypeAny).safeParse(body);
     if (!parsed.success) {
       const formatted = formatZodError(parsed.error);
@@ -259,7 +270,7 @@ export default async function handler(req: any, res: any): Promise<any> {
     }
     const data = parsed.data as any;
     try {
-      const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true, typeId: true } as const;
+      const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true, typeId: true, ...(customTeacher ? { type: { select: { config: true } } } : {}) } as const;
       // The facilitator link (and anything sent with it) never expires; codes follow their own windows.
       const byKey = kind === 'facilitator' || kind === 'notes' || (kind === 'teacher' && !!data.key);
       const workshop = byKey
@@ -315,6 +326,14 @@ export default async function handler(req: any, res: any): Promise<any> {
           }
           await prisma.workshopSchoolFeedback.create({
             data: { workshopId: workshop.id, submissionId: data.submissionId, answers: prune(data.answers) ?? {} },
+          });
+        } else if (kind === 'teacher' && customTeacher) {
+          const form = (workshop as any).type ? readTypeConfig((workshop as any).type.config).teacherForm : undefined;
+          if (!form) return sendJson(res, 400, { error: "This workshop doesn't have a custom teacher form." });
+          const checked = checkTeacherAnswers(form, data.answers);
+          if ('error' in checked) return sendJson(res, 400, { error: checked.error });
+          await prisma.workshopTeacherFeedback.create({
+            data: { workshopId: workshop.id, submissionId: data.submissionId, observed: [], answers: checked.answers },
           });
         } else if (kind === 'teacher') {
           await prisma.workshopTeacherFeedback.create({

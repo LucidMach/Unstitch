@@ -15,6 +15,42 @@ export const PhaseSchema = z.object({
   minutes: z.coerce.number().int('Minutes must be a whole number').min(1, 'Each phase needs at least 1 minute').max(180),
 });
 
+export const MAX_TEACHER_QUESTIONS = 20;
+
+/** One question on a workshop type's own teacher feedback form. `key` is what the answer is stored under. */
+export const TeacherQuestionSchema = z.object({
+  key: z.string().trim().regex(/^[a-z][a-z0-9_]{0,23}$/, 'Question keys use a-z, 0-9 and _'),
+  label: z.string().trim().min(1, 'Every question needs its wording').max(300),
+  kind: z.enum(['single', 'multi', 'text', 'scale']),
+  /** Extra help under the wording (for example "Select all that apply"). */
+  hint: z.string().trim().max(200).optional(),
+  /** The answers to pick from (single and multi). Stored as written, so the read-out stays readable if the wording changes later. */
+  choices: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
+  /** The two ends of a 1 to 5 scale (scale only). */
+  low: z.string().trim().max(40).optional(),
+  high: z.string().trim().max(40).optional(),
+  required: z.boolean().default(false),
+}).superRefine((q, ctx) => {
+  if ((q.kind === 'single' || q.kind === 'multi') && q.choices.length < 2) {
+    ctx.addIssue({ code: 'custom', path: ['choices'], message: `"${q.label || 'A question'}" needs at least two answers to choose from` });
+  }
+});
+
+export const TeacherFormSchema = z.object({
+  title: z.string().trim().max(120).optional(),
+  intro: z.string().trim().max(600).optional(),
+  questions: z.array(TeacherQuestionSchema).min(1, 'Add at least one teacher question').max(MAX_TEACHER_QUESTIONS),
+}).superRefine((f, ctx) => {
+  const seen = new Set<string>();
+  f.questions.forEach((q, i) => {
+    if (seen.has(q.key)) ctx.addIssue({ code: 'custom', path: ['questions', i, 'key'], message: 'Two teacher questions share a key' });
+    seen.add(q.key);
+  });
+});
+
+export type TeacherQuestion = z.infer<typeof TeacherQuestionSchema>;
+export type TeacherFormConfig = z.infer<typeof TeacherFormSchema>;
+
 export const TypeConfigSchema = z.object({
   /** The heading on the participant page. Blank = the workshop type's name. */
   title: z.string().trim().max(120).optional(),
@@ -26,6 +62,8 @@ export const TypeConfigSchema = z.object({
   /** Participant page blocks and prompt-card decks (added in later steps; kept loose here). */
   blocks: z.array(z.record(z.string(), z.unknown())).max(60).default([]),
   cardDecks: z.array(z.record(z.string(), z.unknown())).max(12).default([]),
+  /** The teacher feedback form for this type. Absent = the standard school workshop questions. */
+  teacherForm: TeacherFormSchema.optional(),
 }).superRefine((cfg, ctx) => {
   for (const [slide, phase] of Object.entries(cfg.anchors)) {
     if (phase > cfg.phases.length) {
@@ -82,4 +120,42 @@ export function configAfterSlideSwap(cfg: TypeConfig, a: number, b: number): Typ
   if (va !== undefined) anchors[kb] = va;
   if (vb !== undefined) anchors[ka] = vb;
   return { ...cfg, anchors };
+}
+
+/**
+ * Checks a teacher's answers against a type's own teacher form. Returns the cleaned answers, or a message that
+ * names the first question that is missing or wrong. Unknown keys are dropped.
+ */
+export function checkTeacherAnswers(form: TeacherFormConfig, raw: unknown): { answers: Record<string, string | string[] | number> } | { error: string } {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const answers: Record<string, string | string[] | number> = {};
+  for (let i = 0; i < form.questions.length; i++) {
+    const q = form.questions[i];
+    const v = src[q.key];
+    const missing = () => ({ error: `Please answer question ${i + 1}.` });
+    if (q.kind === 'text') {
+      const t = typeof v === 'string' ? v.trim() : '';
+      if (t.length > 1500) return { error: `Question ${i + 1} is too long.` };
+      if (t) answers[q.key] = t;
+      else if (q.required) return missing();
+    } else if (q.kind === 'single') {
+      if (typeof v === 'string' && v) {
+        if (!q.choices.includes(v)) return { error: `Question ${i + 1} has an answer that is not on the list.` };
+        answers[q.key] = v;
+      } else if (q.required) return missing();
+    } else if (q.kind === 'multi') {
+      const list = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+      if (list.some((x) => !q.choices.includes(x))) return { error: `Question ${i + 1} has an answer that is not on the list.` };
+      const uniq = [...new Set(list)];
+      if (uniq.length) answers[q.key] = uniq;
+      else if (q.required) return missing();
+    } else {
+      const n = typeof v === 'number' ? v : typeof v === 'string' && v ? Number(v) : NaN;
+      if (Number.isInteger(n) && n >= 1 && n <= 5) answers[q.key] = n;
+      else if (v !== undefined && v !== null && v !== '') return { error: `Question ${i + 1} should be a number from 1 to 5.` };
+      else if (q.required) return missing();
+    }
+  }
+  if (!Object.keys(answers).length) return { error: 'Answer at least one question before sending.' };
+  return { answers };
 }
