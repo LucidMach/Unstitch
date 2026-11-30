@@ -3031,7 +3031,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl<HTMLInputElement>("wk-school").value = w?.schoolName ?? "";
     wkEl<HTMLInputElement>("wk-date").value = w?.workshopDate ? w.workshopDate.slice(0, 10) : "";
     wkEl<HTMLInputElement>("wk-teams").value = String(w?.teams ?? 9);
-    wkEl<HTMLSelectElement>("wk-type").value = w?.typeId && typesCache.has(w.typeId) ? w.typeId : "";
+    // If the types are still loading (or failed to), keep the booking's type in the dropdown anyway, so saving the
+    // booking can never quietly switch it back to the built-in school workshop.
+    const typeSel = wkEl<HTMLSelectElement>("wk-type");
+    if (w?.typeId && ![...typeSel.options].some((o) => o.value === w.typeId)) {
+      const opt = document.createElement("option");
+      opt.value = w.typeId;
+      opt.textContent = typesCache.get(w.typeId)?.name ?? "Workshop type (loading…)";
+      typeSel.append(opt);
+    }
+    typeSel.value = w?.typeId ?? "";
     wkEl<HTMLInputElement>("wk-code").value = w?.code ?? "";
     wkEl<HTMLInputElement>("wk-fkey").value = w?.facilitatorKey ?? "";
     wkEl<HTMLInputElement>("wk-expires").value = "";
@@ -3446,6 +3455,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     const keep = sel.value;
     sel.innerHTML = `<option value="">School workshop (built-in)</option>` + [...typesCache.values()].map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
     sel.value = typesCache.has(keep) ? keep : "";
+    // A booking being edited keeps its type even when the list of types has not arrived yet.
+    const open = editingWorkshopId ? workshopsCache.get(editingWorkshopId)?.typeId : null;
+    if (open && typesCache.has(open)) sel.value = open;
   }
 
   async function loadWorkshopTypes() {
