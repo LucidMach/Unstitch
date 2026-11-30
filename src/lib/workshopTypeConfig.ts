@@ -80,9 +80,9 @@ export const CardDeckSchema = z.object({
   name: z.string().trim().min(1, 'Every card deck needs a name').max(60),
   /** The card colour for this deck (a role or discipline). See deckColors.ts. */
   color: z.enum(DECK_COLOR_KEYS).default('charcoal'),
-  /** A card is its text, or { text, color } to give that one card its own colour instead of the deck's. */
+  /** A card is its heading, or { text (the heading), subtitle?, color? }: a smaller line under the heading and/or its own colour instead of the deck's. */
   cards: z
-    .array(z.union([z.string().trim().min(1).max(200), z.object({ text: z.string().trim().min(1).max(200), color: z.enum(DECK_COLOR_KEYS).optional() })]))
+    .array(z.union([z.string().trim().min(1).max(200), z.object({ text: z.string().trim().min(1).max(200), subtitle: z.string().trim().max(240).optional(), color: z.enum(DECK_COLOR_KEYS).optional() })]))
     .min(1, 'Add at least one card to each deck')
     .max(60),
 });

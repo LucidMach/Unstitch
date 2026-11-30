@@ -3447,7 +3447,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   // ----- page blocks and card decks (drafts keep list fields as the text being typed)
   type BlockType = "heading" | "plan" | "constraints" | "cards" | "links" | "text" | "image";
   type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[] };
-  type CardDraft = { text: string; color: string }; // color "" = the deck's colour
+  type CardDraft = { text: string; subtitle: string; color: string }; // color "" = the deck's colour
   type DeckDraft = { id: string; name: string; cards: CardDraft[]; color: string };
   let blocksDraft: BlockDraft[] = [];
   let decksDraft: DeckDraft[] = [];
@@ -3662,13 +3662,14 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       ? decksDraft.map((d, i) => `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
           <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;"><input type="text" data-dk-f="name" data-i="${i}" value="${esc(d.name)}" maxlength="60" placeholder="Deck name, e.g. Material" aria-label="Deck ${i + 1} name" /><button type="button" class="btn-ghost btn-ghost--small" data-dk-remove="${i}" aria-label="Remove deck">&times;</button></div>
           <div role="radiogroup" aria-label="Deck ${i + 1} colour" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;"><span class="admin-muted">Card colour</span>${DECK_COLORS.map((c) => `<button type="button" role="radio" aria-checked="${d.color === c.key}" aria-label="${c.label}" title="${c.label}" data-dk-color="${c.key}" data-i="${i}" style="width: 26px; height: 26px; border-radius: 50%; background: ${c.bg}; border: 2px solid ${d.color === c.key ? "#382F3D" : "#d9d5cd"}; box-shadow: ${d.color === c.key ? "0 0 0 2px #fff inset" : "none"}; cursor: pointer; padding: 0;"></button>`).join("")}<span style="margin-left: 6px; padding: 3px 10px; border-radius: 6px; font-weight: 600; font-size: 0.82rem; background: ${deckColor(d.color).bg}; color: ${deckColor(d.color).fg}; border: 1px solid #d9d5cd;">${esc(d.name.trim() || "Deck name")}</span></div>
-          <div style="display: grid; gap: 6px;">${d.cards.map((c, j) => `<div style="display: grid; grid-template-columns: 22px minmax(0, 1fr) 150px auto; gap: 6px; align-items: center;">
+          <div style="display: grid; gap: 6px;">${d.cards.map((c, j) => `<div style="display: grid; gap: 4px; padding-bottom: 6px; border-bottom: 1px dashed #e8e5df;"><div style="display: grid; grid-template-columns: 22px minmax(0, 1fr) 150px auto; gap: 6px; align-items: center;">
               <span data-dk-dot="${i}-${j}" style="width: 18px; height: 18px; border-radius: 50%; background: ${deckColor(c.color || d.color).bg}; border: 1px solid #d9d5cd;"></span>
-              <input type="text" data-dk-card-text data-i="${i}" data-j="${j}" value="${esc(c.text)}" maxlength="200" placeholder="Card ${j + 1}" aria-label="Deck ${i + 1} card ${j + 1}" />
+              <input type="text" data-dk-card-text data-i="${i}" data-j="${j}" value="${esc(c.text)}" maxlength="200" placeholder="Card ${j + 1} heading" aria-label="Deck ${i + 1} card ${j + 1} heading" />
               <select data-dk-card-color data-i="${i}" data-j="${j}" aria-label="Colour for card ${j + 1}"><option value="" ${c.color ? "" : "selected"}>Deck colour</option>${DECK_COLORS.map((k) => `<option value="${k.key}" ${c.color === k.key ? "selected" : ""}>${k.label}</option>`).join("")}</select>
-              <button type="button" class="btn-ghost btn-ghost--small" data-dk-card-remove data-i="${i}" data-j="${j}" aria-label="Remove card ${j + 1}">&times;</button></div>`).join("")}</div>
+              <button type="button" class="btn-ghost btn-ghost--small" data-dk-card-remove data-i="${i}" data-j="${j}" aria-label="Remove card ${j + 1}">&times;</button></div>
+              <input type="text" data-dk-card-sub data-i="${i}" data-j="${j}" value="${esc(c.subtitle)}" maxlength="240" placeholder="Subtitle (optional), a smaller line under the heading" aria-label="Deck ${i + 1} card ${j + 1} subtitle" style="margin-left: 28px; width: calc(100% - 28px);" /></div>`).join("")}</div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;"><button type="button" class="btn-ghost btn-ghost--small" data-dk-card-add="${i}">+ Add card</button> <span class="admin-muted" data-dk-count="${i}">${d.cards.filter((c) => c.text.trim()).length} card${d.cards.filter((c) => c.text.trim()).length === 1 ? "" : "s"}</span></div>
-          <details><summary class="admin-muted" style="cursor: pointer;">Add several cards at once</summary><textarea data-dk-bulk="${i}" rows="3" placeholder="One card per line" aria-label="Deck ${i + 1} cards to add" style="width: 100%; margin-top: 6px;"></textarea><button type="button" class="btn-ghost btn-ghost--small" data-dk-bulk-add="${i}" style="margin-top: 6px;">Add these cards</button></details></div>`).join("")
+          <details><summary class="admin-muted" style="cursor: pointer;">Add several cards at once</summary><textarea data-dk-bulk="${i}" rows="3" placeholder="One card per line. To add a subtitle, write: Heading | Subtitle" aria-label="Deck ${i + 1} cards to add" style="width: 100%; margin-top: 6px;"></textarea><button type="button" class="btn-ghost btn-ghost--small" data-dk-bulk-add="${i}" style="margin-top: 6px;">Add these cards</button></details></div>`).join("")
       : `<p class="admin-muted" style="margin: 0;">No decks yet.</p>`;
   }
 
@@ -3677,7 +3678,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     const cardDecks = decksDraft.map((d) => ({
       id: d.id,
       name: d.name.trim(),
-      cards: d.cards.filter((c) => c.text.trim()).map((c) => (c.color ? { text: c.text.trim(), color: c.color } : c.text.trim())),
+      cards: d.cards.filter((c) => c.text.trim()).map((c) => (c.color || c.subtitle.trim()
+        ? { text: c.text.trim(), ...(c.subtitle.trim() ? { subtitle: c.subtitle.trim() } : {}), ...(c.color ? { color: c.color } : {}) }
+        : c.text.trim())),
       color: d.color,
     }));
     for (const [i, d] of cardDecks.entries()) {
@@ -3776,7 +3779,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     slidesDraft = (t?.slideInfo ?? []).map((x) => ({ ...x }));
     slideMsg("");
     blocksDraft = (t?.config.blocks ?? []).map(blockDraftFromConfig);
-    decksDraft = (t?.config.cardDecks ?? []).map((d: any) => ({ id: d.id, name: d.name, cards: (d.cards as (string | { text: string; color?: string })[]).map((c) => (typeof c === "string" ? { text: c, color: "" } : { text: c.text, color: c.color ?? "" })), color: d.color ?? "charcoal" }));
+    decksDraft = (t?.config.cardDecks ?? []).map((d: any) => ({ id: d.id, name: d.name, cards: (d.cards as (string | { text: string; color?: string })[]).map((c) => (typeof c === "string" ? { text: c, subtitle: "", color: "" } : { text: c.text, subtitle: (c as any).subtitle ?? "", color: c.color ?? "" })), color: d.color ?? "charcoal" }));
     renderPageEditor();
     const tform = t?.config.teacherForm;
     wkEl<HTMLInputElement>("wt-tf-on").checked = !!tform;
@@ -3916,7 +3919,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   });
   wkEl("wt-deck-add").addEventListener("click", () => {
     if (decksDraft.length >= 12) { wkEl("wt-status").hidden = false; wkEl("wt-status").textContent = "A workshop type can have up to 12 card decks."; return; }
-    decksDraft.push({ id: newId("d"), name: "", cards: [{ text: "", color: "" }], color: DECK_COLORS[decksDraft.length % DECK_COLORS.length].key });
+    decksDraft.push({ id: newId("d"), name: "", cards: [{ text: "", subtitle: "", color: "" }], color: DECK_COLORS[decksDraft.length % DECK_COLORS.length].key });
     renderPageEditor();
     wkEl("wt-decks").querySelector<HTMLInputElement>(`[data-dk-f="name"][data-i="${decksDraft.length - 1}"]`)?.focus();
   });
@@ -3944,6 +3947,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (!d) return;
     if (el.dataset.dkF) (d as any)[el.dataset.dkF] = el.value;
     else if (el.hasAttribute("data-dk-card-text")) { const c = d.cards[Number(el.dataset.j)]; if (c) c.text = el.value; }
+    else if (el.hasAttribute("data-dk-card-sub")) { const c = d.cards[Number(el.dataset.j)]; if (c) c.subtitle = el.value; }
     else return;
     const n = d.cards.filter((c) => c.text.trim()).length;
     const count = wkEl("wt-decks").querySelector(`[data-dk-count="${el.dataset.i}"]`);
@@ -3969,7 +3973,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (addCard) {
       const d = decksDraft[Number(addCard.dataset.dkCardAdd)];
       if (d.cards.length >= 60) return;
-      d.cards.push({ text: "", color: "" });
+      d.cards.push({ text: "", subtitle: "", color: "" });
       renderPageEditor();
       wkEl("wt-decks").querySelector<HTMLInputElement>(`[data-dk-card-text][data-i="${addCard.dataset.dkCardAdd}"][data-j="${d.cards.length - 1}"]`)?.focus();
       return;
@@ -3977,7 +3981,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (rmCard) {
       const d = decksDraft[Number(rmCard.dataset.i)];
       d.cards.splice(Number(rmCard.dataset.j), 1);
-      if (!d.cards.length) d.cards.push({ text: "", color: "" });
+      if (!d.cards.length) d.cards.push({ text: "", subtitle: "", color: "" });
       renderPageEditor();
       return;
     }
@@ -3986,7 +3990,10 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       const area = wkEl("wt-decks").querySelector<HTMLTextAreaElement>(`[data-dk-bulk="${i}"]`);
       const d = decksDraft[i];
       if (!area || !d) return;
-      const fresh = lines(area.value).map((text) => ({ text, color: "" }));
+      const fresh = lines(area.value).map((line) => {
+        const at = line.indexOf("|");
+        return at > 0 ? { text: line.slice(0, at).trim(), subtitle: line.slice(at + 1).trim(), color: "" } : { text: line, subtitle: "", color: "" };
+      });
       const kept = d.cards.filter((c) => c.text.trim());
       d.cards = [...kept, ...fresh].slice(0, 60);
       renderPageEditor();

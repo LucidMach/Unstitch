@@ -632,7 +632,9 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-deal__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .wk-deal__deck { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; overflow-wrap: break-word; }
   .wk-deal__tile.is-locked { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .wk-deal__card { margin: 0; align-self: center; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.25rem, 4.6vw, 1.6rem); line-height: 1.18; overflow-wrap: anywhere; }
+  .wk-deal__face { align-self: center; display: grid; gap: 6px; justify-items: center; }
+  .wk-deal__sub { margin: 0; text-align: center; font-size: 0.9rem; line-height: 1.3; opacity: 0.92; overflow-wrap: break-word; }
+  .wk-deal__card { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.25rem, 4.6vw, 1.6rem); line-height: 1.18; overflow-wrap: anywhere; }
   .wk-deal__card.is-long { font-size: clamp(1.05rem, 3.8vw, 1.25rem); }
   .wk-deal__card.is-empty { opacity: 0.6; font-size: 1.05rem; font-weight: 500; }
   .wk-deal__lock { justify-self: center; font: inherit; font-size: 0.82rem; font-weight: 600; color: inherit; background: transparent; border: 1.5px solid currentColor; border-radius: 999px; padding: 5px 14px; cursor: pointer; }
@@ -1967,8 +1969,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       if (b.intro) s.append(el("p", "wk-blk__text", b.intro));
       const used = b.deckIds.map((id) => decks.get(id)).filter((d): d is CardDeck => !!d);
       const grid = el("div", "wk-deal");
-      const state = used.map(() => ({ card: "", locked: false }));
-      const cardOf = (c: string | { text: string; color?: string }) => (typeof c === "string" ? { text: c, color: undefined } : c);
+      const state = used.map(() => ({ card: "", sub: "", locked: false }));
+      const cardOf = (c: string | { text: string; subtitle?: string; color?: string }) => (typeof c === "string" ? { text: c, subtitle: undefined, color: undefined } : c);
       const tiles = used.map((d, i) => {
         const tile = el("div", "wk-deal__tile");
         const col = deckColor(d.color);
@@ -1979,6 +1981,10 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
         top.append(el("p", "wk-deal__deck", d.name));
         const text = el("p", "wk-deal__card", "Tap Shuffle");
         text.classList.add("is-empty");
+        const sub = el("p", "wk-deal__sub");
+        sub.hidden = true;
+        const face = el("div", "wk-deal__face");
+        face.append(text, sub);
         const lock = el("button", "wk-deal__lock", "Lock this card");
         lock.type = "button"; lock.hidden = true; lock.setAttribute("aria-pressed", "false");
         lock.addEventListener("click", () => {
@@ -1987,10 +1993,10 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           lock.textContent = state[i].locked ? "Locked · Unlock" : "Lock this card";
           tile.classList.toggle("is-locked", state[i].locked);
         });
-        inner.append(top, text, lock);
+        inner.append(top, face, lock);
         tile.append(inner);
         grid.append(tile);
-        return { tile, text, lock };
+        return { tile, text, sub, lock };
       });
       const shuffle = el("button", "btn btn-filled wk-deal__go", "Shuffle");
       shuffle.type = "button";
@@ -2004,11 +2010,14 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           if (d.cards.length > 1) while (drawn.text === state[i].card) drawn = deal();
           const pick = drawn.text;
           state[i].card = pick;
+          state[i].sub = drawn.subtitle || "";
           // a card can have its own colour; otherwise it uses the deck's
           const col = deckColor(drawn.color ?? d.color);
           tiles[i].tile.style.setProperty("--c-bg", col.bg);
           tiles[i].tile.style.setProperty("--c-fg", col.fg);
           tiles[i].text.textContent = pick;
+          tiles[i].sub.textContent = drawn.subtitle || "";
+          tiles[i].sub.hidden = !drawn.subtitle;
           tiles[i].text.classList.toggle("is-long", pick.length > 28);
           tiles[i].text.classList.remove("is-empty");
           // a quick flip as the card is dealt (skipped for people who ask for less motion, in CSS)
@@ -2017,7 +2026,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           tiles[i].tile.classList.add("is-dealt");
           tiles[i].lock.hidden = false;
         });
-        live.textContent = used.map((d, i) => `${d.name}: ${state[i].card}`).join(". ");
+        live.textContent = used.map((d, i) => `${d.name}: ${state[i].card}${state[i].sub ? `, ${state[i].sub}` : ""}`).join(". ");
       });
       s.append(grid, shuffle, live);
       return s;

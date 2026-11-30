@@ -31,6 +31,15 @@ describe('cards with their own colour', () => {
   });
 });
 
+describe('card subtitles', () => {
+  it('a card can have a heading and a subtitle, with or without its own colour', () => {
+    const d = CardDeckSchema.parse({ id: 'd', name: 'Roles', cards: [{ text: 'Designer', subtitle: ' Makes it look right ', color: 'pink' }, { text: 'Engineer', subtitle: 'Makes it work' }, 'Plain'] });
+    expect(d.cards[0]).toEqual({ text: 'Designer', subtitle: 'Makes it look right', color: 'pink' });
+    expect(d.cards[1]).toEqual({ text: 'Engineer', subtitle: 'Makes it work' });
+    expect(CardDeckSchema.safeParse({ id: 'd', name: 'N', cards: [{ text: 'x', subtitle: 'y'.repeat(241) }] }).success).toBe(false);
+  });
+});
+
 describe('participant page blocks', () => {
   it('accepts every block type', () => {
     const blocks = [
