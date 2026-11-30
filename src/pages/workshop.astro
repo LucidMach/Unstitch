@@ -1968,6 +1968,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       const used = b.deckIds.map((id) => decks.get(id)).filter((d): d is CardDeck => !!d);
       const grid = el("div", "wk-deal");
       const state = used.map(() => ({ card: "", locked: false }));
+      const cardOf = (c: string | { text: string; color?: string }) => (typeof c === "string" ? { text: c, color: undefined } : c);
       const tiles = used.map((d, i) => {
         const tile = el("div", "wk-deal__tile");
         const col = deckColor(d.color);
@@ -1998,9 +1999,15 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       shuffle.addEventListener("click", () => {
         used.forEach((d, i) => {
           if (state[i].locked) return;
-          let pick = d.cards[Math.floor(Math.random() * d.cards.length)];
-          if (d.cards.length > 1) while (pick === state[i].card) pick = d.cards[Math.floor(Math.random() * d.cards.length)];
+          const deal = () => cardOf(d.cards[Math.floor(Math.random() * d.cards.length)]);
+          let drawn = deal();
+          if (d.cards.length > 1) while (drawn.text === state[i].card) drawn = deal();
+          const pick = drawn.text;
           state[i].card = pick;
+          // a card can have its own colour; otherwise it uses the deck's
+          const col = deckColor(drawn.color ?? d.color);
+          tiles[i].tile.style.setProperty("--c-bg", col.bg);
+          tiles[i].tile.style.setProperty("--c-fg", col.fg);
           tiles[i].text.textContent = pick;
           tiles[i].text.classList.toggle("is-long", pick.length > 28);
           tiles[i].text.classList.remove("is-empty");

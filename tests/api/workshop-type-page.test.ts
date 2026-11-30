@@ -21,6 +21,16 @@ describe('deck colours', () => {
   });
 });
 
+describe('cards with their own colour', () => {
+  it('accepts plain cards and cards with a colour in one deck, and refuses a colour that is not on the palette', () => {
+    const ok = CardDeckSchema.parse({ id: 'd', name: 'Roles', color: 'charcoal', cards: ['Plain', { text: 'Designer', color: 'pink' }, { text: 'No colour set' }] });
+    expect(ok.cards).toEqual(['Plain', { text: 'Designer', color: 'pink' }, { text: 'No colour set' }]);
+    expect(CardDeckSchema.safeParse({ id: 'd', name: 'N', cards: [{ text: 'x', color: 'neon' }] }).success).toBe(false);
+    expect(CardDeckSchema.safeParse({ id: 'd', name: 'N', cards: [{ text: ' ', color: 'pink' }] }).success).toBe(false);
+    expect(CardDeckSchema.safeParse({ id: 'd', name: 'N', cards: [{ color: 'pink' }] }).success).toBe(false);
+  });
+});
+
 describe('participant page blocks', () => {
   it('accepts every block type', () => {
     const blocks = [
