@@ -625,21 +625,23 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-blk__fig { margin: 0; }
   .wk-blk__fig img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
   .wk-blk__fig figcaption { font-size: 0.9rem; margin-top: 6px; opacity: 0.8; }
-  .wk-deal { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px; margin: 8px 0 18px; max-width: 760px; }
-  .wk-deal__tile { --c-bg: #382F3D; --c-fg: #fff; aspect-ratio: 5 / 7; border-radius: 18px; background: var(--c-bg); color: var(--c-fg); padding: 9px; box-shadow: 0 2px 0 rgba(56,47,61,0.35), 0 14px 24px -14px rgba(56,47,61,0.55); display: grid; perspective: 700px; }
-  .wk-deal__in { border: 2px solid color-mix(in srgb, var(--c-fg) 55%, transparent); border-radius: 11px; padding: 11px 12px 10px; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; }
+  .wk-deal { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; margin: 8px 0 20px; max-width: 1020px; }
+  .wk-deal__tile { --c-bg: #382F3D; --c-fg: #fff; aspect-ratio: 5 / 7; border-radius: 22px; background: var(--c-bg); color: var(--c-fg); padding: 11px; min-height: 340px; box-shadow: 0 2px 0 rgba(56,47,61,0.35), 0 14px 24px -14px rgba(56,47,61,0.55); display: grid; perspective: 700px; }
+  .wk-deal__in { border: 2px solid color-mix(in srgb, var(--c-fg) 55%, transparent); border-radius: 14px; padding: 16px 16px 14px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
   .wk-deal__tile:has(.is-empty) .wk-deal__in { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c-fg) 10%, transparent) 0 8px, transparent 8px 16px); }
   .wk-deal__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .wk-deal__deck { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; overflow-wrap: break-word; }
+  .wk-deal__deck { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.1em; text-transform: uppercase; overflow-wrap: break-word; }
   .wk-deal__tile.is-locked { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .wk-deal__face { align-self: center; display: grid; gap: 6px; justify-items: center; }
-  .wk-deal__sub { margin: 0; text-align: center; font-size: 0.9rem; line-height: 1.3; opacity: 0.92; overflow-wrap: break-word; }
-  .wk-deal__card { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.25rem, 4.6vw, 1.6rem); line-height: 1.18; overflow-wrap: anywhere; }
-  .wk-deal__card.is-long { font-size: clamp(1.05rem, 3.8vw, 1.25rem); }
-  .wk-deal__card.is-empty { opacity: 0.6; font-size: 1.05rem; font-weight: 500; }
-  .wk-deal__lock { justify-self: center; font: inherit; font-size: 0.82rem; font-weight: 600; color: inherit; background: transparent; border: 1.5px solid currentColor; border-radius: 999px; padding: 5px 14px; cursor: pointer; }
-  .wk-deal__lock:hover { background: color-mix(in srgb, var(--c-fg) 14%, transparent); }
-  .wk-deal__lock:focus-visible { outline: 3px solid var(--c-fg); outline-offset: 2px; }
+  .wk-deal__face { align-self: center; display: grid; gap: 10px; justify-items: center; }
+  .wk-deal__sub { margin: 0; text-align: center; font-size: 1.1rem; line-height: 1.35; opacity: 0.92; overflow-wrap: break-word; }
+  .wk-deal__card { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.8rem, 7vw, 2.4rem); line-height: 1.15; overflow-wrap: anywhere; }
+  .wk-deal__card.is-long { font-size: clamp(1.4rem, 5.4vw, 1.8rem); }
+  .wk-deal__card.is-empty { opacity: 0.6; font-size: 1.25rem; font-weight: 500; }
+  .wk-deal__acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .wk-deal__lock, .wk-deal__again { font: inherit; font-size: 0.95rem; font-weight: 600; color: inherit; background: transparent; border: 1.5px solid currentColor; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .wk-deal__again:disabled { opacity: 0.45; cursor: not-allowed; }
+  .wk-deal__lock:hover, .wk-deal__again:hover { background: color-mix(in srgb, var(--c-fg) 14%, transparent); }
+  .wk-deal__lock:focus-visible, .wk-deal__again:focus-visible { outline: 3px solid var(--c-fg); outline-offset: 2px; }
   .wk-deal__tile.is-dealt .wk-deal__in { animation: wk-deal-flip 0.38s ease-out; }
   @keyframes wk-deal-flip { from { transform: rotateY(90deg); opacity: 0.4; } to { transform: rotateY(0); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .wk-deal__tile.is-dealt .wk-deal__in { animation: none; } }
@@ -1970,6 +1972,21 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       const used = b.deckIds.map((id) => decks.get(id)).filter((d): d is CardDeck => !!d);
       const grid = el("div", "wk-deal");
       const state = used.map(() => ({ card: "", sub: "", locked: false }));
+      // each deck is dealt like a real pile: every card comes up once before any repeats, and the next card is never the one just shown
+      const piles: number[][] = used.map(() => []);
+      const lastIdx: number[] = used.map(() => -1);
+      const nextIndex = (i: number): number => {
+        const n = used[i].cards.length;
+        if (!piles[i].length) {
+          const order = Array.from({ length: n }, (_, k) => k);
+          for (let k = n - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+          if (n > 1 && order[order.length - 1] === lastIdx[i]) order.unshift(order.pop() as number);
+          piles[i] = order;
+        }
+        const idx = piles[i].pop() as number;
+        lastIdx[i] = idx;
+        return idx;
+      };
       const cardOf = (c: string | { text: string; subtitle?: string; color?: string }) => (typeof c === "string" ? { text: c, subtitle: undefined, color: undefined } : c);
       const tiles = used.map((d, i) => {
         const tile = el("div", "wk-deal__tile");
@@ -1986,47 +2003,57 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
         const face = el("div", "wk-deal__face");
         face.append(text, sub);
         const lock = el("button", "wk-deal__lock", "Lock this card");
-        lock.type = "button"; lock.hidden = true; lock.setAttribute("aria-pressed", "false");
+        lock.type = "button"; lock.setAttribute("aria-pressed", "false");
+        const again = el("button", "wk-deal__again", "Draw again");
+        again.type = "button";
+        again.addEventListener("click", () => { dealOne(i); announce(); });
+        const acts = el("div", "wk-deal__acts");
+        acts.hidden = true;
+        acts.append(again, lock);
         lock.addEventListener("click", () => {
           state[i].locked = !state[i].locked;
           lock.setAttribute("aria-pressed", String(state[i].locked));
           lock.textContent = state[i].locked ? "Locked · Unlock" : "Lock this card";
           tile.classList.toggle("is-locked", state[i].locked);
+          again.disabled = state[i].locked;
         });
-        inner.append(top, face, lock);
+        inner.append(top, face, acts);
         tile.append(inner);
         grid.append(tile);
-        return { tile, text, sub, lock };
+        return { tile, text, sub, acts, again };
       });
       const shuffle = el("button", "btn btn-filled wk-deal__go", "Shuffle");
       shuffle.type = "button";
       const live = el("p", "wk-visually-hidden");
       live.setAttribute("role", "status");
-      shuffle.addEventListener("click", () => {
-        used.forEach((d, i) => {
-          if (state[i].locked) return;
-          const deal = () => cardOf(d.cards[Math.floor(Math.random() * d.cards.length)]);
-          let drawn = deal();
-          if (d.cards.length > 1) while (drawn.text === state[i].card) drawn = deal();
-          const pick = drawn.text;
-          state[i].card = pick;
-          state[i].sub = drawn.subtitle || "";
-          // a card can have its own colour; otherwise it uses the deck's
-          const col = deckColor(drawn.color ?? d.color);
-          tiles[i].tile.style.setProperty("--c-bg", col.bg);
-          tiles[i].tile.style.setProperty("--c-fg", col.fg);
-          tiles[i].text.textContent = pick;
-          tiles[i].sub.textContent = drawn.subtitle || "";
-          tiles[i].sub.hidden = !drawn.subtitle;
-          tiles[i].text.classList.toggle("is-long", pick.length > 28);
-          tiles[i].text.classList.remove("is-empty");
-          // a quick flip as the card is dealt (skipped for people who ask for less motion, in CSS)
-          tiles[i].tile.classList.remove("is-dealt");
-          void tiles[i].tile.offsetWidth;
-          tiles[i].tile.classList.add("is-dealt");
-          tiles[i].lock.hidden = false;
-        });
+      const dealOne = (i: number) => {
+        const d = used[i];
+        if (state[i].locked) return;
+        const drawn = cardOf(d.cards[nextIndex(i)]);
+        const pick = drawn.text;
+        state[i].card = pick;
+        state[i].sub = drawn.subtitle || "";
+        // a card can have its own colour; otherwise it uses the deck's
+        const col = deckColor(drawn.color ?? d.color);
+        tiles[i].tile.style.setProperty("--c-bg", col.bg);
+        tiles[i].tile.style.setProperty("--c-fg", col.fg);
+        tiles[i].text.textContent = pick;
+        tiles[i].sub.textContent = drawn.subtitle || "";
+        tiles[i].sub.hidden = !drawn.subtitle;
+        tiles[i].text.classList.toggle("is-long", pick.length > 28);
+        tiles[i].text.classList.remove("is-empty");
+        // a quick flip as the card is dealt (skipped for people who ask for less motion, in CSS)
+        tiles[i].tile.classList.remove("is-dealt");
+        void tiles[i].tile.offsetWidth;
+        tiles[i].tile.classList.add("is-dealt");
+        tiles[i].acts.hidden = false;
+      };
+      const announce = () => {
         live.textContent = used.map((d, i) => `${d.name}: ${state[i].card}${state[i].sub ? `, ${state[i].sub}` : ""}`).join(". ");
+      };
+      shuffle.addEventListener("click", () => {
+        used.forEach((_, i) => dealOne(i));
+        announce();
       });
       s.append(grid, shuffle, live);
       return s;
