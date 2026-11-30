@@ -75,7 +75,7 @@ describe('admin/workshop-types handler', () => {
   });
 
   it('lists the types with their booking and slide counts', async () => {
-    db.workshopType.findMany.mockResolvedValue([{ id: TID, name: 'Tiny Machines', config: CONFIG, updatedAt: new Date(), _count: { workshops: 2, slides: 12 } }]);
+    db.workshopType.findMany.mockResolvedValue([{ id: TID, name: 'Tiny Machines', config: CONFIG, updatedAt: new Date(), _count: { workshops: 2 }, slides: Array.from({ length: 12 }, (_, i) => ({ n: i + 1, notes: null, updatedAt: new Date() })) }]);
     const res = await call('GET');
     expect(res.statusCode).toBe(200);
     expect(res.body.types[0]).toMatchObject({ id: TID, name: 'Tiny Machines', bookings: 2, slides: 12 });

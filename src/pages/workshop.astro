@@ -963,7 +963,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   type Workshop = { code: string; schoolName: string; workshopDate: string | null; teams: number };
   // A custom workshop type, as GET /api/workshop returns it (config is checked server-side by workshopTypeConfig.ts).
   type WorkshopTypeInfo = {
-    id: string; name: string; slides?: number;
+    id: string; name: string; slides?: number; v?: number;
     config: { title?: string; phases: { title: string; short?: string; minutes: number }[]; clockFromSlide: number; anchors: Record<string, number> };
   };
 
@@ -1472,6 +1472,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   // more than one clock. If the projector window can't find a controller it runs on its own.
   type DeckCfg = {
     count: number; base: string; notesUrl: string; anchors: Record<string, number>; clockFromSlide: number; qr: QrCfg[];
+    /** A workshop type's own deck: images and notes come from the database, not from the built-in files. */
+    typed?: boolean; srcFor?: (n: number) => string;
   };
   type Box = { x: number; y: number; w: number; h: number };
   type QrKind = "student" | "feedback" | "teacher";
@@ -1506,7 +1508,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   };
   const pad2 = (n: number) => String(n).padStart(2, "0");
-  const slideSrc = (n: number) => `${deckCfg.base}${pad2(n)}.webp`;
+  const slideSrc = (n: number) => (deckCfg.srcFor ? deckCfg.srcFor(n) : `${deckCfg.base}${pad2(n)}.webp`);
 
   function beep() {
     if (!audio) return;
@@ -1741,8 +1743,9 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     } catch { /* notes are a nice-to-have */ }
     slideNotes.forEach((n) => { n.base = n.notes; });
     render();
-    // Notes the facilitators have edited replace the deck's notes for those slides.
-    if (facilitatorKey) {
+    // Notes the facilitators have edited replace the deck's notes for those slides. (A workshop type keeps its
+    // notes on its own slides, so there is nothing to overlay.)
+    if (facilitatorKey && !deckCfg.typed) {
       try {
         const res = await fetch(`/api/workshop?key=${encodeURIComponent(facilitatorKey)}&notes=1`, { headers: { Accept: "application/json" } });
         if (res.ok) {
@@ -1784,7 +1787,10 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       });
       if (!res.ok) { notesMsg.textContent = res.status === 410 ? "This workshop has finished, so notes can't be changed." : (await devDetail(res)) || "Couldn't save. Check your connection and try again."; return false; }
       const n = slideNotes[slideNo - 1];
-      if (n) {
+      if (n && deckCfg.typed) {
+        // A workshop type's notes are simply its notes: saving replaces them, and there is no "deck version" to restore.
+        n.notes = (text || "").trim(); n.base = n.notes; n.edited = false;
+      } else if (n) {
         if (text && text.trim() && text.trim() !== (n.base ?? "")) { n.notes = text.trim(); n.edited = true; }
         else { n.notes = n.base ?? ""; n.edited = false; }
       }
@@ -1845,6 +1851,15 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     phases.splice(0, phases.length, ...cfg.phases.map((p, i) => ({ id: `p${i + 1}`, title: p.title, short: p.short, minutes: p.minutes, summary: "", say: "" })));
     TOTAL_MS = phases.reduce((n, p) => n + p.minutes * 60000, 0);
     deckCfg.count = type.slides ?? 0;
+    deckCfg.typed = true;
+    slideNotes = [];
+    if (deckCfg.count && facilitatorKey) {
+      const k = encodeURIComponent(facilitatorKey);
+      deckCfg.notesUrl = `/api/workshop?key=${k}&typeNotes=1`;
+      deckCfg.srcFor = (n) => `/api/workshop?key=${k}&slide=${n}&v=${type.v ?? 0}`;
+    } else {
+      deckCfg.count = 0; // the deck is for the facilitator link only
+    }
     deckCfg.anchors = cfg.anchors || {};
     deckCfg.clockFromSlide = cfg.clockFromSlide || 1;
     deckCfg.qr = [];
@@ -1960,14 +1975,14 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     // slides, notes and the facilitator's slide controls
     if (deckReady) stages.forEach(paintStage); // students never fetch a slide
     const meta = slideNotes[slide - 1];
-    $("[data-wk-slide-where]").textContent = `Slide ${slide} of ${deckCfg.count}${meta?.title ? ` · ${meta.title}` : ""}`;
+    $("[data-wk-slide-where]").textContent = `Slide ${slide} of ${deckCfg.count}${meta?.title && !deckCfg.typed ? ` · ${meta.title}` : ""}`;
     if (editingSlide && editingSlide !== slide) closeNotesEditor(); // moved on to another slide
     notesBox.textContent = meta ? meta.notes || "No notes for this slide." : slideNotes.length ? "" : "Loading notes…";
     $("[data-wk-notes-edited]").hidden = !meta?.edited;
     notesResetBtn.hidden = !meta?.edited;
     notesEditBtn.disabled = !meta || !facilitatorKey;
     const following = slideNotes[slide];
-    $("[data-wk-slide-next-title]").textContent = following ? `Next: slide ${slide + 1}, ${following.title}` : slide >= deckCfg.count ? "Last slide" : "";
+    $("[data-wk-slide-next-title]").textContent = following ? `Next: slide ${slide + 1}${deckCfg.typed ? "" : `, ${following.title}`}` : slide >= deckCfg.count ? "Last slide" : "";
     ($("[data-wk-slide-prev]") as HTMLButtonElement).disabled = slide <= 1;
     ($("[data-wk-slide-next]") as HTMLButtonElement).disabled = slide >= deckCfg.count;
 

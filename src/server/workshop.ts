@@ -3,7 +3,7 @@
 //
 // GET  /api/workshop?code=ABC234   (the student and teacher QR link)
 // GET  /api/workshop?key=<key>     (the facilitator's own link)
-//   200 -> { role: 'student' | 'facilitator',  (plus `type: { id, name, config }` when the booking runs a custom workshop type)
+//   200 -> { role: 'student' | 'facilitator',  (plus `type: { id, name, config, slides, v }` when the booking runs a custom workshop type)
 //            workshop: { code, schoolName, workshopDate, teams } }
 //   404 -> unknown code or key
 //   410 -> exists but is switched off, or (student code only) has expired. The facilitator link never expires;
@@ -12,6 +12,10 @@
 // GET  /api/workshop?code=ABC234&for=school   (the school feedback page: stays open for 21 days after the workshop date)
 // GET  /api/workshop?key=<key>&notes=1   (facilitator only)
 //   200 -> { notes: { "<slide>": "<edited notes>" } }   only the slides that were edited
+// GET  /api/workshop?key=<key>&slide=N&v=<version>   (facilitator only; workshop types with an uploaded deck)
+//   200 -> the slide's image (cached for a day; `v` changes when the slide is replaced)
+// GET  /api/workshop?key=<key>&typeNotes=1   (facilitator only; workshop types with an uploaded deck)
+//   200 -> { slides: [{ n, section, title, notes }] }   the deck's speaker notes
 //
 // POST /api/workshop               (feedback and notes; `kind` says which)
 //   kind "student" (the default; sent with `code`):
@@ -24,7 +28,8 @@
 //   kind "school" (sent with `code`; the teacher liaison and other school staff):
 //     { code, submissionId, answers: { q1 ... q15, q3_other } }   see schoolForm in workshopFeedback.ts
 //   kind "notes" (sent with the facilitator `key`): { key, slide, notes }
-//     saves the edited speaker notes for a slide, for every workshop; empty or null notes put the deck's version back
+//     saves the edited speaker notes for a slide, for every workshop; empty or null notes put the deck's version back.
+//     For a booking that runs a workshop type, the notes are saved on that type's slide instead.
 //   200 -> { ok: true }   (also when the same submissionId arrives twice)
 //
 // The questions and choices are listed in src/lib/constants/workshopFeedback.ts.
@@ -225,10 +230,12 @@ export default async function handler(req: any, res: any): Promise<any> {
 
   // 200 a minute is far above a classroom scanning a QR code together and far
   // below what is needed to guess a 6-character code (31^6 possibilities).
+  // Slide images get their own, larger allowance: a whole deck is fetched in one go and a class shares one address.
+  const isSlideImage = req.method === 'GET' && /[?&]slide=\d/.test(String(req.url || ''));
   const rate = checkRateLimit(req, {
-    limit: req.method === 'POST' ? 300 : 200,
+    limit: isSlideImage ? 1000 : req.method === 'POST' ? 300 : 200,
     windowMs: 60000,
-    prefix: req.method === 'POST' ? 'workshop-feedback' : 'workshop',
+    prefix: isSlideImage ? 'workshop-slide' : req.method === 'POST' ? 'workshop-feedback' : 'workshop',
   });
   if (!rate.success) return sendJson(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
 
@@ -252,7 +259,7 @@ export default async function handler(req: any, res: any): Promise<any> {
     }
     const data = parsed.data as any;
     try {
-      const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true } as const;
+      const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true, typeId: true } as const;
       // The facilitator link (and anything sent with it) never expires; codes follow their own windows.
       const byKey = kind === 'facilitator' || kind === 'notes' || (kind === 'teacher' && !!data.key);
       const workshop = byKey
@@ -264,7 +271,14 @@ export default async function handler(req: any, res: any): Promise<any> {
 
       if (kind === 'notes') {
         const text = (data.notes ?? '').trim();
-        if (text) {
+        if ((workshop as any).typeId) {
+          // A workshop type keeps its notes on its own slides (the team edits them in Admin too).
+          const done = await prisma.workshopTypeSlide.updateMany({
+            where: { typeId: (workshop as any).typeId, n: data.slide },
+            data: { notes: text || null },
+          });
+          if (!done.count) return sendJson(res, 404, { error: 'Slide not found' });
+        } else if (text) {
           await prisma.workshopSlideNote.upsert({
             where: { slide: data.slide },
             create: { slide: data.slide, notes: text },
@@ -355,6 +369,53 @@ export default async function handler(req: any, res: any): Promise<any> {
     return sendJson(res, 404, { error: 'Code not found' });
   }
 
+  // A slide of the workshop type's uploaded deck (facilitator link only: the deck is not for students).
+  if (bykey && searchParams.get('slide')) {
+    const n = Number(searchParams.get('slide'));
+    if (!Number.isInteger(n) || n < 1 || n > 500) return sendJson(res, 404, { error: 'Slide not found' });
+    try {
+      const row = await prisma.workshop.findFirst({
+        where: { facilitatorKey: { equals: key, mode: 'insensitive' } },
+        select: { active: true, typeId: true },
+      });
+      if (!row) return sendJson(res, 404, { error: 'Facilitator link not found' });
+      if (!isLiveForFacilitator(row)) return sendJson(res, 410, { error: 'This workshop has been switched off' });
+      const slide = row.typeId
+        ? await prisma.workshopTypeSlide.findUnique({ where: { typeId_n: { typeId: row.typeId, n } }, select: { image: true, contentType: true } })
+        : null;
+      if (!slide || !slide.image) return sendJson(res, 404, { error: 'Slide not found' });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', slide.contentType || 'image/webp');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      // The version in the link changes whenever a slide is replaced, so a day of caching is safe.
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      return res.end(Buffer.from(slide.image));
+    } catch (err) {
+      console.error('[workshop] Slide lookup failed:', err);
+      return sendJson(res, 500, { error: 'Unable to load the slide right now.' });
+    }
+  }
+
+  // The speaker notes of the workshop type's deck, in the same shape as the built-in deck's notes file.
+  if (bykey && searchParams.get('typeNotes')) {
+    try {
+      const row = await prisma.workshop.findFirst({
+        where: { facilitatorKey: { equals: key, mode: 'insensitive' } },
+        select: { active: true, typeId: true },
+      });
+      if (!row) return sendJson(res, 404, { error: 'Facilitator link not found' });
+      if (!isLiveForFacilitator(row)) return sendJson(res, 410, { error: 'This workshop has been switched off' });
+      const rows = row.typeId
+        ? await prisma.workshopTypeSlide.findMany({ where: { typeId: row.typeId }, orderBy: { n: 'asc' }, select: { n: true, notes: true } })
+        : [];
+      res.setHeader('Cache-Control', 'no-store');
+      return sendJson(res, 200, { slides: rows.map((r: { n: number; notes: string | null }) => ({ n: r.n, section: '', title: `Slide ${r.n}`, notes: r.notes ?? '' })) });
+    } catch (err) {
+      console.error('[workshop] Type notes lookup failed:', err);
+      return sendJson(res, 500, { error: 'Unable to load the notes right now.' });
+    }
+  }
+
   // The facilitator's edited speaker notes (only the slides that were changed).
   if (bykey && searchParams.get('notes')) {
     try {
@@ -374,7 +435,7 @@ export default async function handler(req: any, res: any): Promise<any> {
   }
 
   try {
-    const select = { code: true, schoolName: true, workshopDate: true, teams: true, active: true, expiresAt: true, type: { select: { id: true, name: true, config: true } } } as const;
+    const select = { code: true, schoolName: true, workshopDate: true, teams: true, active: true, expiresAt: true, type: { select: { id: true, name: true, config: true, slides: { select: { n: true, updatedAt: true } } } } } as const;
     const row = bykey
       ? await prisma.workshop.findFirst({ where: { facilitatorKey: { equals: key, mode: 'insensitive' } }, select })
       : await prisma.workshop.findUnique({ where: { code }, select });
@@ -393,7 +454,19 @@ export default async function handler(req: any, res: any): Promise<any> {
         teams: row.teams,
       },
       // The workshop type this booking runs (phases, slides, page blocks). Absent = the built-in school workshop.
-      ...(row.type ? { type: { id: row.type.id, name: row.type.name, config: readTypeConfig(row.type.config) } } : {}),
+      // `slides` is the uploaded deck's length (0 = none) and `v` its newest change, used to refresh cached images.
+      // Students get the page text but the slide images only load for the facilitator link.
+      ...(row.type
+        ? {
+            type: {
+              id: row.type.id,
+              name: row.type.name,
+              config: readTypeConfig(row.type.config),
+              slides: (row.type.slides ?? []).length,
+              v: Math.max(0, ...(row.type.slides ?? []).map((x: { updatedAt: Date }) => new Date(x.updatedAt).getTime())),
+            },
+          }
+        : {}),
     });
   } catch (err) {
     console.error('[workshop] Lookup failed:', err);

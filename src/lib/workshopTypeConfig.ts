@@ -54,3 +54,32 @@ export function readTypeConfig(raw: unknown): TypeConfig {
   const parsed = TypeConfigSchema.safeParse(raw);
   return parsed.success ? parsed.data : DEFAULT_TYPE_CONFIG;
 }
+
+/** Slide limits for an uploaded deck (images are compressed to WebP in the browser before they are sent). */
+export const MAX_SLIDES = 200;
+export const MAX_SLIDE_BYTES = 1_800_000;
+
+/** After slide `n` is deleted: its anchor goes, later slides move up one, and the clock start follows. */
+export function configAfterSlideDelete(cfg: TypeConfig, n: number): TypeConfig {
+  const anchors: Record<string, number> = {};
+  for (const [k, phase] of Object.entries(cfg.anchors)) {
+    const s = Number(k);
+    if (s === n) continue;
+    anchors[String(s > n ? s - 1 : s)] = phase;
+  }
+  return { ...cfg, anchors, clockFromSlide: Math.max(1, cfg.clockFromSlide > n ? cfg.clockFromSlide - 1 : cfg.clockFromSlide) };
+}
+
+/** After slides `a` and `b` swap places: their anchors travel with them. */
+export function configAfterSlideSwap(cfg: TypeConfig, a: number, b: number): TypeConfig {
+  const anchors = { ...cfg.anchors };
+  const ka = String(a);
+  const kb = String(b);
+  const va = anchors[ka];
+  const vb = anchors[kb];
+  delete anchors[ka];
+  delete anchors[kb];
+  if (va !== undefined) anchors[kb] = va;
+  if (vb !== undefined) anchors[ka] = vb;
+  return { ...cfg, anchors };
+}

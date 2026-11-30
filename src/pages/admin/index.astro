@@ -748,7 +748,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <h3 style="margin: 0;">Workshop types</h3>
           <div class="admin__panel-header-actions"><button id="wt-new" class="btn-primary btn-primary--small">+ New workshop type</button></div>
         </div>
-        <p class="admin-muted">A workshop type is a reusable template: the phases and minutes for the timer, and (soon) the slides, speaker notes and participant page. Each booking picks one in its form. A booking with no type runs the built-in school workshop, exactly as before.</p>
+        <p class="admin-muted">A workshop type is a reusable template: the phases and minutes for the timer, the slide deck with speaker notes, and (soon) the participant page. Each booking picks one in its form. A booking with no type runs the built-in school workshop, exactly as before.</p>
         <div id="wt-list"></div>
         <div id="wt-detail" hidden style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #e8e5df;">
           <h4 id="wt-heading" style="margin: 0 0 10px;">New workshop type</h4>
@@ -763,10 +763,22 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
             <button type="button" id="wt-add-phase" class="btn-ghost btn-ghost--small">+ Add phase</button>
             <span id="wt-total" class="admin-muted"></span>
           </div>
+          <h4 style="margin: 18px 0 6px;">Slides and speaker notes</h4>
+          <div id="wt-slides-off" class="admin-muted" hidden>Save the workshop type first, then you can upload its slide deck here.</div>
+          <div id="wt-slides-on" hidden>
+            <p class="admin-muted" style="margin: 0 0 8px;">Export your deck as images (PNG, JPG or WebP; in PowerPoint, Keynote or Google Slides use Export or Download as images) and choose them all at once: they are added in file-name order and shrunk to a fast-loading size. Facilitators see them on the hub, with the notes you write here.</p>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+              <input id="wt-slide-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+              <input id="wt-slide-replace" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+              <button type="button" id="wt-slide-add" class="btn-ghost btn-ghost--small">+ Add slides</button>
+              <span id="wt-slide-msg" class="admin-muted" role="status"></span>
+            </div>
+            <div id="wt-slides" style="display: grid; gap: 10px; margin-top: 10px;"></div>
+          </div>
           <div class="admin-grid" style="margin-top: 14px;">
             <label>Show the countdown on the slides from slide <span class="admin-muted">(1 = from the start)</span><input id="wt-clock" type="number" min="1" max="500" value="1" /></label>
           </div>
-          <label style="margin-top: 10px;">When a slide starts a phase <span class="admin-muted">(optional; one per line, like <code>16 = 2</code>: reaching slide 16 moves the countdown to phase 2. It only moves forward.)</span>
+          <label style="margin-top: 10px;">When a slide starts a phase <span class="admin-muted">(optional; set it on each slide above, or one per line here, like <code>16 = 2</code>: reaching slide 16 moves the countdown to phase 2. It only moves forward. Press Save workshop type to keep it.)</span>
             <textarea id="wt-anchors" rows="3" placeholder="1 = 1&#10;16 = 2"></textarea>
           </label>
           <div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap;">
@@ -3342,13 +3354,14 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   // ----- workshop types (timer phases; slides and page blocks are added in later steps)
   type AdminPhase = { title: string; short?: string; minutes: number };
   type AdminType = {
-    id: string; name: string; bookings: number; slides: number;
+    id: string; name: string; bookings: number; slides: number; slideInfo: { n: number; notes: string; v: number }[];
     config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: unknown[]; cardDecks: unknown[] };
   };
   const typesCache = new Map<string, AdminType>();
   let editingTypeId: string | null = null;
   let editingTypeConfig: AdminType["config"] | null = null;
   let phasesDraft: AdminPhase[] = [];
+  let slidesDraft: { n: number; notes: string; v: number }[] = [];
 
   function fillTypeDropdown() {
     const sel = wkEl<HTMLSelectElement>("wk-type");
@@ -3372,10 +3385,11 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       types.forEach((t) => typesCache.set(t.id, t));
       fillTypeDropdown();
       list.innerHTML = types.length
-        ? `<table class="admin-table"><thead><tr><th>Name</th><th>Phases</th><th>Total</th><th>Bookings</th><th></th></tr></thead><tbody>${types.map((t) => `<tr>
+        ? `<table class="admin-table"><thead><tr><th>Name</th><th>Phases</th><th>Total</th><th>Slides</th><th>Bookings</th><th></th></tr></thead><tbody>${types.map((t) => `<tr>
             <td><strong>${esc(t.name)}</strong></td>
             <td>${t.config.phases.map((p) => `${esc(p.title)} (${p.minutes})`).join(" · ")}</td>
             <td>${t.config.phases.reduce((n, p) => n + p.minutes, 0)} min</td>
+            <td>${t.slides}</td>
             <td>${t.bookings}</td>
             <td><button type="button" class="btn-ghost btn-ghost--small" data-wt-edit="${esc(t.id)}">Edit</button></td></tr>`).join("")}</tbody></table>`
         : `<p class="admin-muted">No workshop types yet. Click "+ New workshop type".</p>`;
@@ -3414,6 +3428,106 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl("wt-total").textContent = `Total: ${phasesDraft.reduce((n, p) => n + (Number(p.minutes) || 0), 0)} minutes (minutes are per phase)`;
   }
 
+  // ----- the type's slide deck
+  const slideImg = (n: number, v: number) => `/api/admin/workshop-types?typeId=${encodeURIComponent(editingTypeId || "")}&slide=${n}&v=${v}`;
+  const slideMsg = (text: string) => { wkEl("wt-slide-msg").textContent = text; };
+
+  function renderSlides() {
+    wkEl("wt-slides-off").hidden = !!editingTypeId;
+    wkEl("wt-slides-on").hidden = !editingTypeId;
+    if (!editingTypeId) return;
+    const anchors = parseAnchors(wkEl<HTMLTextAreaElement>("wt-anchors").value);
+    const at = typeof anchors === "string" ? {} : anchors;
+    const phaseOptions = (sel: number) => `<option value="">Doesn't start a phase</option>` + phasesDraft.map((p, i) => `<option value="${i + 1}" ${sel === i + 1 ? "selected" : ""}>Starts phase ${i + 1}${p.title.trim() ? `: ${esc(p.title.trim())}` : ""}</option>`).join("");
+    wkEl("wt-slides").innerHTML = slidesDraft.length
+      ? slidesDraft.map((s, i) => `<div style="display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px; border: 1px solid #e8e5df; border-radius: 10px;">
+          <img src="${slideImg(s.n, s.v)}" alt="Slide ${s.n}" loading="lazy" style="width: 132px; aspect-ratio: 16 / 9; object-fit: contain; background: #f4f2ed; border-radius: 6px;" />
+          <div style="display: grid; gap: 6px;">
+            <strong>Slide ${s.n}</strong>
+            <select data-wt-slide-anchor="${s.n}" aria-label="Slide ${s.n}: phase this slide starts">${phaseOptions(at[String(s.n)] || 0)}</select>
+            <textarea data-wt-slide-notes="${s.n}" rows="3" maxlength="4000" placeholder="Speaker notes for slide ${s.n} (optional)" aria-label="Speaker notes for slide ${s.n}">${esc(s.notes)}</textarea>
+          </div>
+          <span style="display: grid; gap: 4px;">
+            <button type="button" class="btn-ghost btn-ghost--small" data-wt-slide-move="up" data-n="${s.n}" aria-label="Move slide ${s.n} up" ${i === 0 ? "disabled" : ""}>&uarr;</button>
+            <button type="button" class="btn-ghost btn-ghost--small" data-wt-slide-move="down" data-n="${s.n}" aria-label="Move slide ${s.n} down" ${i === slidesDraft.length - 1 ? "disabled" : ""}>&darr;</button>
+            <button type="button" class="btn-ghost btn-ghost--small" data-wt-slide-replace="${s.n}">Replace</button>
+            <button type="button" class="btn-ghost btn-ghost--small" data-wt-slide-delete="${s.n}">Delete</button>
+          </span>
+        </div>`).join("")
+      : `<p class="admin-muted">No slides yet. A workshop type without slides shows the big countdown clock on the projector.</p>`;
+  }
+
+  function adoptSlides(info: { n: number; notes: string; v: number }[]) {
+    slidesDraft = info;
+    const t = editingTypeId ? typesCache.get(editingTypeId) : null;
+    if (t) { t.slideInfo = info; t.slides = info.length; }
+    renderSlides();
+  }
+
+  /** Shrinks an image to at most 1600px wide and re-encodes it as WebP (or JPEG where the browser cannot), under the server's size limit. */
+  async function compressSlide(file: File): Promise<string> {
+    const bmp = await createImageBitmap(file);
+    let width = Math.min(1600, bmp.width);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = Math.max(1, Math.round((bmp.height * width) / bmp.width));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("no canvas");
+      ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const quality = [0.85, 0.75, 0.65, 0.55, 0.5, 0.45][attempt];
+      let blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", quality));
+      if (!blob || blob.type !== "image/webp") blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
+      if (blob && blob.size <= 1_600_000) {
+        bmp.close?.();
+        return await new Promise<string>((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(String(fr.result)); fr.onerror = () => reject(fr.error); fr.readAsDataURL(blob as Blob); });
+      }
+      width = Math.round(width * 0.8);
+    }
+    bmp.close?.();
+    throw new Error("too large");
+  }
+
+  async function slideRequest(body: Record<string, unknown>): Promise<boolean> {
+    try {
+      const res = await api("/api/admin/workshop-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ typeId: editingTypeId, ...body }) });
+      const data = (await res.json().catch(() => ({}))) as { slideInfo?: { n: number; notes: string; v: number }[]; config?: AdminType["config"]; error?: string };
+      if (!res.ok || !data.slideInfo) { slideMsg(data.error || "Couldn't save that change."); return false; }
+      if (data.config) {
+        const t = editingTypeId ? typesCache.get(editingTypeId) : null;
+        if (t) t.config = data.config;
+        editingTypeConfig = data.config;
+        wkEl<HTMLTextAreaElement>("wt-anchors").value = anchorsToText(data.config.anchors);
+        wkEl<HTMLInputElement>("wt-clock").value = String(data.config.clockFromSlide);
+      }
+      adoptSlides(data.slideInfo);
+      return true;
+    } catch {
+      slideMsg("Couldn't reach the server. Try again.");
+      return false;
+    }
+  }
+
+  async function uploadSlides(files: File[], replaceN?: number) {
+    const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    let done = 0;
+    for (const file of sorted) {
+      slideMsg(`${replaceN ? "Replacing" : "Uploading"} ${done + 1} of ${sorted.length}…`);
+      let image: string;
+      try { image = await compressSlide(file); } catch { slideMsg(`"${file.name}" couldn't be read as an image.`); return; }
+      if (!(await slideRequest({ kind: "slide", image, ...(replaceN ? { n: replaceN } : {}) }))) return;
+      done += 1;
+    }
+    slideMsg(replaceN ? "Slide replaced." : `${done} slide${done === 1 ? "" : "s"} added.`);
+  }
+
+  /** Slide moves and deletes renumber the slides, so keep any unsaved timer edits first. */
+  async function saveBeforeRenumber(): Promise<boolean> {
+    if (await saveType()) return true;
+    slideMsg("Fix the problem shown under Save workshop type first.");
+    return false;
+  }
+
   function openTypeDetail(t: AdminType | null) {
     editingTypeId = t ? t.id : null;
     editingTypeConfig = t ? t.config : null;
@@ -3425,16 +3539,19 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl<HTMLTextAreaElement>("wt-anchors").value = anchorsToText(t?.config.anchors ?? {});
     wkEl("wt-delete").hidden = !t;
     wkEl("wt-status").hidden = true;
+    slidesDraft = (t?.slideInfo ?? []).map((x) => ({ ...x }));
+    slideMsg("");
     renderPhases();
+    renderSlides();
     wkEl("wt-detail").hidden = false;
     wkEl("wt-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  async function saveType() {
+  async function saveType(): Promise<boolean> {
     const status = wkEl("wt-status");
     status.hidden = false;
     const anchors = parseAnchors(wkEl<HTMLTextAreaElement>("wt-anchors").value);
-    if (typeof anchors === "string") { status.textContent = anchors; return; }
+    if (typeof anchors === "string") { status.textContent = anchors; return false; }
     status.textContent = "Saving…";
     const config = {
       ...(editingTypeConfig ?? { blocks: [], cardDecks: [] }),
@@ -3446,14 +3563,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     try {
       const res = await api("/api/admin/workshop-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingTypeId || undefined, name: wkEl<HTMLInputElement>("wt-name").value, config }) });
       const data = (await res.json().catch(() => ({}))) as { type?: { id: string }; error?: string };
-      if (!res.ok || !data.type) { status.textContent = data.error || "Couldn't save the workshop type."; return; }
+      if (!res.ok || !data.type) { status.textContent = data.error || "Couldn't save the workshop type."; return false; }
       await loadWorkshopTypes();
       const saved = typesCache.get(data.type.id);
       if (saved) openTypeDetail(saved);
       wkEl("wt-status").hidden = false;
       wkEl("wt-status").textContent = "Saved. Bookings using this type pick it up the next time their page is opened.";
+      return true;
     } catch {
       status.textContent = "Couldn't save the workshop type.";
+      return false;
     }
   }
 
@@ -3477,6 +3596,71 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     renderPhases();
     wkEl("wt-phases").querySelector<HTMLInputElement>(`[data-wt-f="title"][data-i="${phasesDraft.length - 1}"]`)?.focus();
   });
+  wkEl("wt-slide-add").addEventListener("click", () => wkEl<HTMLInputElement>("wt-slide-files").click());
+  wkEl<HTMLInputElement>("wt-slide-files").addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = "";
+    if (files.length) void uploadSlides(files);
+  });
+  let replacing = 0;
+  wkEl<HTMLInputElement>("wt-slide-replace").addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (file && replacing) void uploadSlides([file], replacing);
+  });
+  wkEl("wt-slides").addEventListener("click", async (e) => {
+    const t = e.target as HTMLElement;
+    const mv = t.closest<HTMLElement>("[data-wt-slide-move]");
+    const rp = t.closest<HTMLElement>("[data-wt-slide-replace]");
+    const del = t.closest<HTMLElement>("[data-wt-slide-delete]");
+    if (rp) { replacing = Number(rp.dataset.wtSlideReplace); wkEl<HTMLInputElement>("wt-slide-replace").click(); return; }
+    if (mv) {
+      if (!(await saveBeforeRenumber())) return;
+      slideMsg("Moving…");
+      if (await slideRequest({ kind: "slide-move", n: Number(mv.dataset.n), dir: mv.dataset.wtSlideMove })) slideMsg("");
+    } else if (del) {
+      const n = Number(del.dataset.wtSlideDelete);
+      if (!window.confirm(`Delete slide ${n}? Later slides move up one.`)) return;
+      if (!(await saveBeforeRenumber())) return;
+      slideMsg("Deleting…");
+      if (await slideRequest({ kind: "slide-delete", n })) slideMsg("");
+    }
+  });
+  wkEl("wt-slides").addEventListener("change", async (e) => {
+    const el = e.target as HTMLElement;
+    if (el instanceof HTMLSelectElement && el.dataset.wtSlideAnchor) {
+      const parsed = parseAnchors(wkEl<HTMLTextAreaElement>("wt-anchors").value);
+      const at = typeof parsed === "string" ? {} : parsed;
+      if (el.value) at[el.dataset.wtSlideAnchor] = Number(el.value);
+      else delete at[el.dataset.wtSlideAnchor];
+      wkEl<HTMLTextAreaElement>("wt-anchors").value = anchorsToText(at);
+      slideMsg("Press Save workshop type to keep the phase changes.");
+    } else if (el instanceof HTMLTextAreaElement && el.dataset.wtSlideNotes) {
+      const n = Number(el.dataset.wtSlideNotes);
+      const row = slidesDraft.find((x) => x.n === n);
+      if (!row || row.notes === el.value) return;
+      slideMsg(`Saving notes for slide ${n}…`);
+      const before = row.notes;
+      if (await slideRequestNotes(n, el.value)) slideMsg(`Notes for slide ${n} saved.`);
+      else row.notes = before;
+    }
+  });
+  async function slideRequestNotes(n: number, notes: string): Promise<boolean> {
+    try {
+      const res = await api("/api/admin/workshop-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "slide-notes", typeId: editingTypeId, n, notes }) });
+      const data = (await res.json().catch(() => ({}))) as { slideInfo?: { n: number; notes: string; v: number }[]; error?: string };
+      if (!res.ok || !data.slideInfo) { slideMsg(data.error || "Couldn't save the notes."); return false; }
+      // Only the notes changed, so the open list is left as typed (no redraw while someone is writing the next one).
+      slidesDraft = data.slideInfo;
+      const t = editingTypeId ? typesCache.get(editingTypeId) : null;
+      if (t) t.slideInfo = data.slideInfo;
+      return true;
+    } catch { slideMsg("Couldn't reach the server. Try again."); return false; }
+  }
+  wkEl("wt-phases").addEventListener("change", () => renderSlides());
+  wkEl("wt-anchors").addEventListener("change", () => renderSlides());
   wkEl("wt-list").addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-wt-edit]");
     const t = b ? typesCache.get(b.dataset.wtEdit as string) : null;
