@@ -326,8 +326,9 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
             <p class="wk-muted">Thank you for facilitating with Unstitch! Your feedback helps us improve our collaborative learning experiences.</p>
             <p class="wk-muted" data-wk-ob-hint hidden></p>
             <form class="wk-ffb__form" data-wk-ffb-form novalidate>
-              <fieldset class="wk-ffb__sec">
-                <legend class="wk-h2">{facilitatorSections.a}</legend>
+              <details class="wk-fsec" data-wk-fsec open>
+                <summary class="wk-fsec__sum"><span class="wk-fsec__num" aria-hidden="true"></span><span class="wk-fsec__title">{facilitatorSections.a}</span><span class="wk-fsec__count" data-wk-fsec-count></span></summary>
+                <div class="wk-fsec__body">
                 <p class="wk-muted">{facilitatorSections.aHint}</p>
                 <div class="wk-ffb__legend" aria-hidden="true">
                   <span></span>
@@ -347,10 +348,13 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
                     </div>
                   </div>
                 ))}
-              </fieldset>
+              <button type="button" class="wk-link wk-fsec__next" data-wk-fsec-next>Next section &darr;</button>
+                </div>
+              </details>
 
-              <fieldset class="wk-ffb__sec">
-                <legend class="wk-h2">{facilitatorSections.b}</legend>
+              <details class="wk-fsec" data-wk-fsec>
+                <summary class="wk-fsec__sum"><span class="wk-fsec__num" aria-hidden="true"></span><span class="wk-fsec__title">{facilitatorSections.b}</span><span class="wk-fsec__count" data-wk-fsec-count></span></summary>
+                <div class="wk-fsec__body">
                 <p class="wk-muted">{facilitatorSections.bHint}</p>
                 {facilitatorDeliveryChecks.map((q) => (
                   <div class="wk-ffb__q">
@@ -364,31 +368,40 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
                     <input class="wk-ffb__text wk-ffb__note" type="text" name={`k-${q.key}-note`} maxlength="1000" placeholder={q.notePrompt} aria-label={`Note for: ${q.q}`} hidden />
                   </div>
                 ))}
-              </fieldset>
+              <button type="button" class="wk-link wk-fsec__next" data-wk-fsec-next>Next section &darr;</button>
+                </div>
+              </details>
 
-              <fieldset class="wk-ffb__sec">
-                <legend class="wk-h2">{facilitatorSections.c}</legend>
+              <details class="wk-fsec" data-wk-fsec>
+                <summary class="wk-fsec__sum"><span class="wk-fsec__num" aria-hidden="true"></span><span class="wk-fsec__title">{facilitatorSections.c}</span><span class="wk-fsec__count" data-wk-fsec-count></span></summary>
+                <div class="wk-fsec__body">
                 {facilitatorDeliveryOpen.map((q) => (
                   <div class="wk-ffb__q">
                     <label class="wk-ffb__qtext" for={`ffb-b-${q.key}`}>{q.q}</label>
                     <textarea id={`ffb-b-${q.key}`} class="wk-ffb__text" name={`b-${q.key}`} rows="2" maxlength="1000"></textarea>
                   </div>
                 ))}
-              </fieldset>
+              <button type="button" class="wk-link wk-fsec__next" data-wk-fsec-next>Next section &darr;</button>
+                </div>
+              </details>
 
-              <fieldset class="wk-ffb__sec">
-                <legend class="wk-h2">{facilitatorSections.d}</legend>
+              <details class="wk-fsec" data-wk-fsec>
+                <summary class="wk-fsec__sum"><span class="wk-fsec__num" aria-hidden="true"></span><span class="wk-fsec__title">{facilitatorSections.d}</span><span class="wk-fsec__count" data-wk-fsec-count></span></summary>
+                <div class="wk-fsec__body">
                 {facilitatorOpen.map((q) => (
                   <div class="wk-ffb__q">
                     <label class="wk-ffb__qtext" for={`ffb-o-${q.key}`}>{q.q}</label>
                     <textarea id={`ffb-o-${q.key}`} class="wk-ffb__text" name={`o-${q.key}`} rows="2" maxlength="1500"></textarea>
                   </div>
                 ))}
-              </fieldset>
+              <button type="button" class="wk-link wk-fsec__next" data-wk-fsec-next>Next section &darr;</button>
+                </div>
+              </details>
 
               <!-- Guest facilitators only: shown after "Yes, I'll share" in the pop-up (or the link below). -->
-              <div class="wk-ffb__sec wk-ffb__sec--ob" role="group" aria-labelledby="ffb-ob-h" data-wk-ob-sec data-wk-need-contact={facilitatorOnboarding.future.needContact} hidden>
-                <h3 class="wk-h2" id="ffb-ob-h">{facilitatorSections.onboarding}</h3>
+              <details class="wk-fsec wk-fsec--ob" data-wk-ob-sec data-wk-need-contact={facilitatorOnboarding.future.needContact} hidden>
+                <summary class="wk-fsec__sum"><span class="wk-fsec__num" aria-hidden="true"></span><span class="wk-fsec__title">{facilitatorSections.onboarding}</span><span class="wk-fsec__count" data-wk-fsec-count></span></summary>
+                <div class="wk-fsec__body">
                 <p class="wk-muted">{facilitatorSections.onboardingHint}</p>
                 <div class="wk-ffb__q">
                   <p class="wk-ffb__qtext" id="ffb-ob-prepared">{facilitatorOnboarding.prepared.label}</p>
@@ -432,6 +445,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
                   <input id="ffb-ob-contact" class="wk-ffb__text" type="text" name="ob-contact" maxlength="200" autocomplete="off" />
                 </div>
               </div>
+              </details>
 
               <div class="wk-ffb__foot">
                 <p class="wk-fb__error" role="alert" data-wk-ffb-error hidden></p>
@@ -737,7 +751,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-ffb__summary::before { content: "+"; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 1rem; line-height: 1; }
   .wk-ffb[open] .wk-ffb__summary::before { content: "\2212"; }
   .wk-ffb__summary span { font-family: var(--font-body); font-weight: 400; font-size: 0.9rem; color: #555; }
-  .wk-ffb__form { display: grid; gap: 34px; }
+  .wk-ffb__form { display: grid; gap: 10px; }
   .wk-ffb__sec { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 20px; }
   .wk-ffb__sec legend { padding: 0; margin: 0 0 2px; font-size: 1.2rem; }
   .wk-ffb__sec legend + .wk-muted { margin: 0 0 -6px; }
@@ -751,7 +765,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-fopt:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
   .wk-ffb__text { font: inherit; font-size: 1rem; padding: 9px 11px; border: 1.5px solid var(--ink); border-radius: var(--radius); width: 100%; box-sizing: border-box; background: #fff; color: var(--ink); resize: vertical; }
   .wk-ffb__text:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .wk-ffb__foot { display: grid; gap: 10px; justify-items: start; }
+  .wk-ffb__foot { display: grid; gap: 10px; justify-items: start; margin-top: 12px; }
   .wk-ffb .wk-fb__error { color: #9b1c1c; }
   /* dot scale in the facilitator form (light card) */
   .wk-ffb__legend { display: none; }
@@ -783,10 +797,27 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-ffb.is-ended .wk-ffb__summary { font-size: 1.35rem; }
   .wk-ffb__row--wrap .wk-fopt { padding: 6px 14px; }
   .wk-ffb__addnote { justify-self: start; padding: 2px 2px; font-size: 0.88rem; }
-  .wk-ffb__sec--ob { background: #f7f1f5; border-radius: var(--radius); padding: 18px 18px 20px; gap: 18px; }
-  .wk-ffb__sec--ob .wk-ffb__text, .wk-ffb__sec--ob .wk-fdot__mark { background: #fff; }
-  .wk-ffb__sec--ob .wk-h2 { font-size: 1.2rem; margin: 0; }
-  .wk-ffb__sec--ob .wk-muted { margin: 0; }
+  /* collapsible sections of the facilitator form */
+  .wk-ffb__form { counter-reset: fsec; }
+  .wk-fsec { counter-increment: fsec; border: 1.5px solid #e1dbd4; border-radius: var(--radius); background: #fff; }
+  .wk-fsec[hidden] { display: none; }
+  .wk-fsec[open] { border-color: var(--ink); }
+  .wk-fsec--ob { background: #f7f1f5; }
+  .wk-fsec--ob .wk-ffb__text, .wk-fsec--ob .wk-fdot__mark { background: #fff; }
+  .wk-fsec__sum { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .wk-fsec__sum::-webkit-details-marker { display: none; }
+  .wk-fsec__sum:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
+  .wk-fsec__sum::after { content: "\25BE"; color: #666; font-size: 1.1rem; transition: transform 0.15s ease; }
+  .wk-fsec[open] > .wk-fsec__sum::after { transform: rotate(180deg); }
+  .wk-fsec__num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 0.9rem; }
+  .wk-fsec__num::before { content: counter(fsec); }
+  .wk-fsec.is-done .wk-fsec__num { background: var(--accent); }
+  .wk-fsec.is-done .wk-fsec__num::before { content: "\2713"; }
+  .wk-fsec__title { flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; line-height: 1.2; }
+  .wk-fsec__count { font-size: 0.85rem; color: #666; white-space: nowrap; }
+  .wk-fsec__body { display: grid; gap: 20px; padding: 2px 16px 18px; }
+  .wk-fsec__body > .wk-muted { margin: 0; }
+  .wk-fsec__next { justify-self: end; }
   .wk-ob-dialog { border: 2px solid var(--ink); border-radius: var(--radius); padding: 22px 22px 18px; max-width: min(440px, calc(100vw - 32px)); background: #fff; color: var(--ink); }
   .wk-ob-dialog::backdrop { background: rgba(56, 47, 61, 0.55); }
   .wk-ob-dialog h3 { font-family: var(--font-display); font-size: 1.35rem; margin: 0 0 6px; }
@@ -1173,6 +1204,40 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   const OB_LATER = "wk-ob-later";
   const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
   const ssGet = (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+  // Sections: a count and a tick on each, one open at a time, and "Next section" to move on.
+  const ffbSections = () => Array.from(ffbForm.querySelectorAll<HTMLDetailsElement>("[data-wk-fsec], [data-wk-ob-sec]")).filter((d) => !d.hidden);
+  function ffbSyncSections() {
+    const secs = ffbSections();
+    secs.forEach((sec, i) => {
+      const qs = Array.from(sec.querySelectorAll<HTMLElement>(".wk-ffb__dotrow, .wk-ffb__q"));
+      const done = qs.filter((q) => q.querySelector("input:checked")
+        || Array.from(q.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input[type=text]"))
+          .some((el) => !el.classList.contains("wk-ffb__note") && !el.hasAttribute("data-wk-ob-other") && el.value.trim())).length;
+      sec.classList.toggle("is-done", qs.length > 0 && done === qs.length);
+      const count = sec.querySelector<HTMLElement>("[data-wk-fsec-count]");
+      if (count) count.textContent = done ? `${done} of ${qs.length}` : `${qs.length} questions`;
+      const next = sec.querySelector<HTMLElement>("[data-wk-fsec-next]");
+      if (next) next.hidden = i === secs.length - 1;
+    });
+  }
+  function ffbOpenSection(sec: HTMLDetailsElement) {
+    sec.open = true;
+    ffbSections().forEach((o) => { if (o !== sec) o.open = false; });
+  }
+  ffbForm.querySelectorAll<HTMLDetailsElement>("[data-wk-fsec], [data-wk-ob-sec]").forEach((sec) => {
+    sec.addEventListener("toggle", () => { if (sec.open) ffbSections().forEach((o) => { if (o !== sec && o.open) o.open = false; }); });
+  });
+  ffbForm.querySelectorAll<HTMLButtonElement>("[data-wk-fsec-next]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const secs = ffbSections();
+      const here = btn.closest("details") as HTMLDetailsElement;
+      const next = secs[secs.indexOf(here) + 1];
+      if (!next) return;
+      ffbOpenSection(next);
+      next.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
+
   function ffbSyncUi() {
     ffbForm.querySelectorAll<HTMLButtonElement>("[data-wk-note-toggle]").forEach((btn) => {
       const input = ffbForm.querySelector<HTMLInputElement>(`[name="${btn.dataset.wkNoteToggle}"]`)!;
@@ -1187,6 +1252,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     obSec.hidden = !wanted;
     obHint.hidden = !wanted;
     obOpenBtn.hidden = wanted;
+    ffbSyncSections();
   }
   ffbForm.querySelectorAll<HTMLButtonElement>("[data-wk-note-toggle]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1200,6 +1266,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   obOpenBtn.addEventListener("click", () => {
     try { localStorage.setItem(obYesKey(), "1"); } catch { /* fine */ }
     ffbSyncUi();
+    ffbOpenSection(obSec as HTMLDetailsElement);
     obSec.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   // The pop-up: asked once when the feedback form is first opened (not when the Facilitator tab opens, so it
@@ -1264,7 +1331,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     syncEnded(false);
   }
   const ffbSave = () => { try { localStorage.setItem(ffbDraftKey(), JSON.stringify(ffbValues())); } catch { /* ignore */ } };
-  ffbForm.addEventListener("input", ffbSave);
+  ffbForm.addEventListener("input", () => { ffbSave(); ffbSyncSections(); });
   ffbForm.addEventListener("change", () => { ffbSave(); ffbSyncUi(); });
 
   ffbForm.addEventListener("submit", async (e) => {
@@ -1277,6 +1344,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     const guest = !obSec.hidden;
     if (guest && (v["ob-future"] === "yes" || v["ob-future"] === "maybe") && !v["ob-contact"]) {
       ffbMessage(obSec.dataset.wkNeedContact || "Add an email or phone number so we can reach you.");
+      ffbOpenSection(obSec as HTMLDetailsElement);
       ($("#ffb-ob-contact") as HTMLInputElement).focus();
       return;
     }
