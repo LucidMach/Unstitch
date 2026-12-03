@@ -91,7 +91,7 @@ describe('participant page blocks', () => {
     expect(BlockSchema.safeParse({ id: 'p', type: 'promo', title: ' ' }).success).toBe(false);
     expect(BlockSchema.safeParse({ id: 'p', type: 'promo', title: 'x', url: 'javascript:alert(1)' }).success).toBe(false);
     expect(BlockSchema.safeParse({ id: 'p', type: 'promo', title: 'x', color: 'neon' }).success).toBe(false);
-    expect(BlockSchema.safeParse({ id: 'p', type: 'text', body: 'x', width: 'third' }).success).toBe(false);
+    expect(BlockSchema.safeParse({ id: 'p', type: 'text', body: 'x', width: 'quarter' }).success).toBe(false);
     expect(TypeConfigSchema.safeParse({ ...base, blocks: [{ id: 'p', type: 'promo', title: 'x', showQr: true }] }).success).toBe(false);
     expect(TypeConfigSchema.safeParse({ ...base, blocks: [{ id: 'p', type: 'promo', title: 'x', buttonLabel: 'Go' }] }).success).toBe(false);
   });

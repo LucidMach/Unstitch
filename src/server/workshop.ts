@@ -297,7 +297,7 @@ export default async function handler(req: any, res: any): Promise<any> {
     }
     const data = parsed.data as any;
     try {
-      const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true, typeId: true, ...(customTeacher || customStudent ? { type: { select: { config: true } } } : {}) } as const;
+      const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true, typeId: true, ...(customTeacher || customStudent || kind === 'teacher' || kind === 'student' ? { type: { select: { config: true } } } : {}) } as const;
       // The facilitator link (and anything sent with it) never expires; codes follow their own windows.
       const byKey = kind === 'facilitator' || kind === 'notes' || (kind === 'teacher' && !!data.key);
       const workshop = byKey
@@ -327,6 +327,14 @@ export default async function handler(req: any, res: any): Promise<any> {
         }
         res.setHeader('Cache-Control', 'no-store');
         return sendJson(res, 200, { ok: true });
+      }
+
+      // A workshop type can switch teacher or participant feedback off altogether.
+      if ((kind === 'teacher' || kind === 'student') && (workshop as any).type) {
+        const cfg = readTypeConfig((workshop as any).type.config);
+        if ((kind === 'teacher' ? cfg.teacherFeedback : cfg.participantFeedback) === false) {
+          return sendJson(res, 409, { error: kind === 'teacher' ? 'Teacher feedback is switched off for this workshop.' : 'Feedback is switched off for this workshop.' });
+        }
       }
 
       try {

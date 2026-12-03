@@ -57,8 +57,11 @@ export const MAX_BLOCKS = 40;
 export const MAX_DECKS = 12;
 const shortId = z.string().trim().regex(/^[a-z][a-z0-9_]{0,23}$/, 'Bad block id');
 const opt = (max: number) => z.string().trim().max(max).optional();
-/** Every block: an id, and how wide it sits (two half-width blocks in a row make two columns). */
-const common = { id: shortId, width: z.enum(['full', 'half']).optional() };
+/**
+ * Every block: an id, and how wide it sits (two half-width blocks in a row make two columns, three
+ * third-width blocks make three), and whether only the facilitator link sees it.
+ */
+const common = { id: shortId, width: z.enum(['full', 'half', 'third']).optional(), facilitatorOnly: z.boolean().optional() };
 /** How a text block looks: normal body text, a big promo headline, a caption, or small print. */
 export const TEXT_STYLES = ['body', 'promo', 'caption', 'small'] as const;
 const TextStyle = z.enum(TEXT_STYLES);
@@ -69,7 +72,7 @@ const httpsUrl = z
   .refine((u) => /^https?:\/\/[^\s]+$/i.test(u), 'Links must start with https:// or http://');
 
 export const BlockSchema = z.discriminatedUnion('type', [
-  z.object({ ...common, type: z.literal('heading'), title: z.string().trim().min(1, 'A heading block needs a heading').max(120), intro: opt(600) }),
+  z.object({ ...common, type: z.literal('heading'), title: z.string().trim().min(1, 'A heading block needs a heading').max(120), intro: opt(600), /** The small line above the heading (default "Today's workshop"), and chips under the intro. */ eyebrow: opt(60), facts: z.array(z.string().trim().min(1).max(60)).max(6).optional() }),
   z.object({ ...common, type: z.literal('plan'), title: opt(80) }),
   z.object({ ...common, type: z.literal('constraints'), title: opt(80), items: z.array(z.string().trim().min(1).max(200)).min(1, 'Add at least one constraint').max(20) }),
   z.object({ ...common, type: z.literal('cards'), title: opt(80), intro: opt(300), deckIds: z.array(shortId).min(1, 'Choose at least one card deck').max(6) }),
@@ -92,6 +95,8 @@ export const BlockSchema = z.discriminatedUnion('type', [
     buttonLabel: opt(60),
     buttonUrl: httpsUrl.optional(),
   }),
+  /** A list of short points: key learning points, discussion questions, takeaways. */
+  z.object({ ...common, type: z.literal('list'), title: opt(80), intro: opt(400), numbered: z.boolean().optional(), items: z.array(z.string().trim().min(1).max(300)).min(1, 'Add at least one point to the list').max(30) }),
   z.object({ ...common, type: z.literal('gallery'), title: opt(80), intro: opt(300), askContact: z.boolean().optional(), note: opt(300) }),
   z.object({ ...common, type: z.literal('feedback'), title: opt(80), intro: opt(300) }),
   z.object({
@@ -120,6 +125,19 @@ export const CardDeckSchema = z.object({
 export type Block = z.infer<typeof BlockSchema>;
 export type CardDeck = z.infer<typeof CardDeckSchema>;
 
+/** A QR code drawn over a slide of the type's own deck. x, y and size are fractions of the slide's width. */
+export const SLIDE_QR_KINDS = ['student', 'feedback', 'gallery', 'teacher'] as const;
+export const MAX_SLIDE_QRS = 12;
+export const SlideQrSchema = z.object({
+  slide: z.coerce.number().int().min(1).max(500),
+  /** student = the participant page, feedback = the reflection form on it, gallery = the photo gallery page, teacher = teacher feedback. */
+  kind: z.enum(SLIDE_QR_KINDS),
+  x: z.coerce.number().min(0).max(0.95),
+  y: z.coerce.number().min(0).max(0.95),
+  size: z.coerce.number().min(0.05).max(0.5),
+});
+export type SlideQr = z.infer<typeof SlideQrSchema>;
+
 export const TypeConfigSchema = z.object({
   /** The heading on the participant page. Blank = the workshop type's name. */
   title: z.string().trim().max(120).optional(),
@@ -132,6 +150,12 @@ export const TypeConfigSchema = z.object({
   blocks: z.array(BlockSchema).max(MAX_BLOCKS).default([]),
   /** Prompt-card decks that "cards" blocks draw from (a Shuffle button deals one card per deck). */
   cardDecks: z.array(CardDeckSchema).max(MAX_DECKS).default([]),
+  /** QR codes drawn over slides in the projector view (the participant page, the reflection, the gallery). */
+  slideQrs: z.array(SlideQrSchema).max(MAX_SLIDE_QRS).default([]),
+  /** false = this workshop collects no teacher feedback (no tab, no form, no QR page). Absent = on. */
+  teacherFeedback: z.boolean().optional(),
+  /** false = this workshop has no reflection / participant feedback form. Absent = on. */
+  participantFeedback: z.boolean().optional(),
   /** The teacher feedback form for this type. Absent = the standard school workshop questions. */
   teacherForm: TeacherFormSchema.optional(),
   /** The participant feedback form for this type (same kinds of questions as the teacher form). Absent = the standard statements. */
@@ -177,6 +201,7 @@ export const DEFAULT_TYPE_CONFIG: TypeConfig = {
   anchors: {},
   blocks: [],
   cardDecks: [],
+  slideQrs: [],
 };
 
 /** Reads a stored config, falling back to the defaults if it is missing or no longer valid. */
@@ -197,7 +222,8 @@ export function configAfterSlideDelete(cfg: TypeConfig, n: number): TypeConfig {
     if (s === n) continue;
     anchors[String(s > n ? s - 1 : s)] = phase;
   }
-  return { ...cfg, anchors, clockFromSlide: Math.max(1, cfg.clockFromSlide > n ? cfg.clockFromSlide - 1 : cfg.clockFromSlide) };
+  const slideQrs = cfg.slideQrs.filter((q) => q.slide !== n).map((q) => (q.slide > n ? { ...q, slide: q.slide - 1 } : q));
+  return { ...cfg, anchors, slideQrs, clockFromSlide: Math.max(1, cfg.clockFromSlide > n ? cfg.clockFromSlide - 1 : cfg.clockFromSlide) };
 }
 
 /** After slides `a` and `b` swap places: their anchors travel with them. */
@@ -211,7 +237,8 @@ export function configAfterSlideSwap(cfg: TypeConfig, a: number, b: number): Typ
   delete anchors[kb];
   if (va !== undefined) anchors[kb] = va;
   if (vb !== undefined) anchors[ka] = vb;
-  return { ...cfg, anchors };
+  const slideQrs = cfg.slideQrs.map((q) => (q.slide === a ? { ...q, slide: b } : q.slide === b ? { ...q, slide: a } : q));
+  return { ...cfg, anchors, slideQrs };
 }
 
 /**

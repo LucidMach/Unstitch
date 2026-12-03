@@ -111,6 +111,25 @@ describe('a workshop type\'s own participant questions', () => {
   });
 });
 
+describe('feedback switched off for a workshop type', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+  const cfg = (extra: any) => ({ ...live, type: { config: { phases: [{ title: 'A', minutes: 5 }], ...extra } } });
+  it('refuses participant feedback (and nothing is saved) when participantFeedback is false', async () => {
+    db.workshop.findUnique.mockResolvedValue(cfg({ participantFeedback: false }));
+    const res = await post({ kind: 'student', code: 'k7q4mx', submissionId: 'stud123459', answers: { a: 1 } });
+    expect(res.statusCode).toBe(409);
+    expect(db.workshopFeedback.create).not.toHaveBeenCalled();
+  });
+  it('refuses teacher feedback when teacherFeedback is false, but still takes photos', async () => {
+    db.workshop.findUnique.mockResolvedValue(cfg({ teacherFeedback: false }));
+    const res = await post({ kind: 'teacher', code: 'k7q4mx', submissionId: 'teach12345', answers: { a: 1 } });
+    expect(res.statusCode).toBe(409);
+    db.workshopPhoto.count.mockResolvedValue(0);
+    const photo = await post({ kind: 'photo', code: 'k7q4mx', submissionId: 'photo12399', image: dataUrl(webp()), consent: true });
+    expect(photo.statusCode).toBe(200);
+  });
+});
+
 describe('admin: approving photos and uploading block images', () => {
   const cookie = () => buildAdminSessionCookie().split(';')[0];
   const admin = async (method: string, url: string, body?: any) => { const res = mockRes(); await adminWorkshops({ method, url, headers: { cookie: cookie() }, body } as any, res); return res; };
