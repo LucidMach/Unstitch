@@ -17,10 +17,17 @@
 // GET  /api/workshop?key=<key>&typeNotes=1   (facilitator only; workshop types with an uploaded deck)
 //   200 -> { slides: [{ n, section, title, notes }] }   the deck's speaker notes
 //
+// GET  /api/workshop?typeImg=<id>   an image uploaded for an Image block (public; the page's blocks are not secret)
+// GET  /api/workshop?photo=<id>     a gallery photo, only once the team has approved it
+// GET  /api/workshop?code=ABC234&gallery=1   -> { photos: [{ id, caption, displayName }] }   the approved photos of that workshop
+//
 // POST /api/workshop               (feedback and notes; `kind` says which)
 //   kind "student" (the default; sent with `code`):
 //     { code, submissionId, scores: { reuse, connect, spatial, discover, team },
 //       teamName?, whatWeMade?, interesting?, wouldChange? }
+//     A booking whose workshop type has its own participant questions sends { code, submissionId, answers } instead.
+//   kind "photo" (sent with `code`; a photo for the page's gallery, hidden until the team approves it):
+//     { code, submissionId, image (a PNG/JPG/WebP data URL), caption?, displayName?, contact?, consent: true }
 //   kind "teacher" (sent with the student `code`, or with the facilitator `key` from the Teacher feedback tab):
 //     { code | key, submissionId, engagement, observed[], appropriate, valuable?, improve?, recommend }
 //     A booking whose workshop type has its own teacher form sends { code | key, submissionId, answers: { <question key>: answer } }
@@ -49,6 +56,7 @@ import { sendJson, parseRequestBody, formatZodError } from '../lib/apiHelper.js'
 import { checkRateLimit } from '../lib/rateLimit.js';
 import prisma from '../lib/prisma.js';
 import { readTypeConfig, checkTeacherAnswers } from '../lib/workshopTypeConfig.js';
+import { readImageDataUrl, MAX_PHOTO_BYTES } from '../lib/imageData.js';
 import {
   schoolQuestions,
   studentStatements,
@@ -134,6 +142,23 @@ const FacilitatorAnswers = z.object({
     contact: text(200),
   }).default({}),
 });
+
+const StudentEnvelopeSchema = z.object({
+  code: codeField,
+  submissionId: submissionField,
+  answers: z.record(z.string(), z.unknown()),
+});
+
+const PhotoSchema = z.object({
+  code: codeField,
+  submissionId: submissionField,
+  image: z.string().max(2_300_000, 'That photo is too large.'),
+  caption: clean(200),
+  displayName: clean(80),
+  contact: clean(200),
+  consent: z.literal(true, { message: 'Please tick the box to say you are happy to share your photo.' }),
+});
+const MAX_PHOTOS_PER_WORKSHOP = 300;
 
 const TeacherEnvelopeSchema = z.object({
   code: codeField.optional(),
@@ -240,7 +265,7 @@ export default async function handler(req: any, res: any): Promise<any> {
   // 200 a minute is far above a classroom scanning a QR code together and far
   // below what is needed to guess a 6-character code (31^6 possibilities).
   // Slide images get their own, larger allowance: a whole deck is fetched in one go and a class shares one address.
-  const isSlideImage = req.method === 'GET' && /[?&]slide=\d/.test(String(req.url || ''));
+  const isSlideImage = req.method === 'GET' && /[?&](slide=\d|typeImg=|photo=)/.test(String(req.url || ''));
   const rate = checkRateLimit(req, {
     limit: isSlideImage ? 1000 : req.method === 'POST' ? 300 : 200,
     windowMs: 60000,
@@ -257,12 +282,14 @@ export default async function handler(req: any, res: any): Promise<any> {
   if (req.method === 'POST') {
     const body = parseRequestBody(req) as any;
     const kind = body && typeof body === 'object' && typeof body.kind === 'string' ? body.kind : 'student';
-    if (kind !== 'student' && kind !== 'teacher' && kind !== 'facilitator' && kind !== 'notes' && kind !== 'school') {
+    if (kind !== 'student' && kind !== 'teacher' && kind !== 'facilitator' && kind !== 'notes' && kind !== 'school' && kind !== 'photo') {
       return sendJson(res, 400, { error: 'Unknown feedback type' });
     }
     // A custom teacher form sends `answers` (and none of the fixed questions); it is checked after the booking is found.
     const customTeacher = kind === 'teacher' && body && typeof body === 'object' && body.answers !== undefined;
-    const schema = customTeacher ? TeacherEnvelopeSchema : kind === 'teacher' ? TeacherSchema : kind === 'facilitator' ? FacilitatorSchema : kind === 'notes' ? NotesSchema : kind === 'school' ? SchoolSchema : StudentSchema;
+    // Likewise a custom participant form sends `answers` instead of the five scores.
+    const customStudent = kind === 'student' && body && typeof body === 'object' && body.answers !== undefined;
+    const schema = kind === 'photo' ? PhotoSchema : customStudent ? StudentEnvelopeSchema : customTeacher ? TeacherEnvelopeSchema : kind === 'teacher' ? TeacherSchema : kind === 'facilitator' ? FacilitatorSchema : kind === 'notes' ? NotesSchema : kind === 'school' ? SchoolSchema : StudentSchema;
     const parsed = (schema as z.ZodTypeAny).safeParse(body);
     if (!parsed.success) {
       const formatted = formatZodError(parsed.error);
@@ -270,7 +297,7 @@ export default async function handler(req: any, res: any): Promise<any> {
     }
     const data = parsed.data as any;
     try {
-      const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true, typeId: true, ...(customTeacher ? { type: { select: { config: true } } } : {}) } as const;
+      const select = { id: true, teams: true, active: true, expiresAt: true, workshopDate: true, typeId: true, ...(customTeacher || customStudent || kind === 'teacher' || kind === 'student' ? { type: { select: { config: true } } } : {}) } as const;
       // The facilitator link (and anything sent with it) never expires; codes follow their own windows.
       const byKey = kind === 'facilitator' || kind === 'notes' || (kind === 'teacher' && !!data.key);
       const workshop = byKey
@@ -302,8 +329,41 @@ export default async function handler(req: any, res: any): Promise<any> {
         return sendJson(res, 200, { ok: true });
       }
 
+      // A workshop type can switch teacher or participant feedback off altogether.
+      if ((kind === 'teacher' || kind === 'student') && (workshop as any).type) {
+        const cfg = readTypeConfig((workshop as any).type.config);
+        if ((kind === 'teacher' ? cfg.teacherFeedback : cfg.participantFeedback) === false) {
+          return sendJson(res, 409, { error: kind === 'teacher' ? 'Teacher feedback is switched off for this workshop.' : 'Feedback is switched off for this workshop.' });
+        }
+      }
+
       try {
-        if (kind === 'student') {
+        if (kind === 'photo') {
+          const img = readImageDataUrl(data.image, MAX_PHOTO_BYTES);
+          if ('error' in img) return sendJson(res, 400, { error: img.error });
+          const have = await prisma.workshopPhoto.count({ where: { workshopId: workshop.id } });
+          if (have >= MAX_PHOTOS_PER_WORKSHOP) return sendJson(res, 400, { error: 'The gallery is full.' });
+          await prisma.workshopPhoto.create({
+            data: {
+              workshopId: workshop.id,
+              submissionId: data.submissionId,
+              image: img.bytes,
+              contentType: img.contentType,
+              caption: data.caption,
+              displayName: data.displayName,
+              contact: data.contact,
+              approved: false,
+            },
+          });
+        } else if (kind === 'student' && customStudent) {
+          const form = (workshop as any).type ? readTypeConfig((workshop as any).type.config).participantForm : undefined;
+          if (!form) return sendJson(res, 400, { error: "This workshop doesn't have its own feedback questions." });
+          const checked = checkTeacherAnswers(form, data.answers);
+          if ('error' in checked) return sendJson(res, 400, { error: checked.error });
+          await prisma.workshopFeedback.create({
+            data: { workshopId: workshop.id, submissionId: data.submissionId, answers: checked.answers },
+          });
+        } else if (kind === 'student') {
           await prisma.workshopFeedback.create({
             data: {
               workshopId: workshop.id,
@@ -384,8 +444,55 @@ export default async function handler(req: any, res: any): Promise<any> {
   const key = (searchParams.get('key') || '').trim();
   const bykey = !!key;
 
+  // A picture for an Image block, or an approved gallery photo. Both are public (the page they sit on is), and an
+  // unapproved photo is never served here: the team previews those in Admin.
+  const typeImgId = searchParams.get('typeImg');
+  const photoId = searchParams.get('photo');
+  if (typeImgId || photoId) {
+    const id = (typeImgId || photoId || '').trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return sendJson(res, 404, { error: 'Not found' });
+    try {
+      const row: { image: Uint8Array; contentType: string } | null = typeImgId
+        ? await prisma.workshopTypeImage.findUnique({ where: { id }, select: { image: true, contentType: true } })
+        : await prisma.workshopPhoto.findFirst({ where: { id, approved: true }, select: { image: true, contentType: true } });
+      if (!row) return sendJson(res, 404, { error: 'Not found' });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', row.contentType || 'image/webp');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      // An uploaded block image never changes (a new upload gets a new id); a photo can be hidden again, so it caches for less.
+      res.setHeader('Cache-Control', typeImgId ? 'public, max-age=86400' : 'public, max-age=600');
+      return res.end(Buffer.from(row.image));
+    } catch (err) {
+      console.error('[workshop] Image lookup failed:', err);
+      return sendJson(res, 500, { error: 'Unable to load the image right now.' });
+    }
+  }
+
   if (bykey ? !/^[A-Za-z0-9]{5,24}$/.test(key) : !/^[A-Z0-9]{4,16}$/.test(code)) {
     return sendJson(res, 404, { error: 'Code not found' });
+  }
+
+  // The approved photos of this workshop (the page's Gallery block).
+  if (searchParams.get('gallery')) {
+    try {
+      const w = await prisma.workshop.findFirst({
+        where: bykey ? { facilitatorKey: { equals: key, mode: 'insensitive' } } : { code },
+        select: { id: true, active: true, expiresAt: true },
+      });
+      if (!w) return sendJson(res, 404, { error: 'Code not found' });
+      if (!(bykey ? isLiveForFacilitator(w) : isLive(w))) return sendJson(res, 410, { error: 'This workshop has been switched off' });
+      const photos = await prisma.workshopPhoto.findMany({
+        where: { workshopId: w.id, approved: true },
+        orderBy: { createdAt: 'asc' },
+        take: 200,
+        select: { id: true, caption: true, displayName: true },
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      return sendJson(res, 200, { photos });
+    } catch (err) {
+      console.error('[workshop] Gallery lookup failed:', err);
+      return sendJson(res, 500, { error: 'Unable to load the gallery right now.' });
+    }
   }
 
   // A slide of the workshop type's uploaded deck (facilitator link only: the deck is not for students).

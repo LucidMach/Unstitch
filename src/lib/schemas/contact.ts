@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const ALLOWED_SUBJECTS = [
   'general-enquiry',
   'school-workshop-enquiry',
+  'classroom-kit-interest',
   'corporate-workshop-enquiry',
   'venue-partnership-enquiry',
   'surplus-material-enquiry',
@@ -13,6 +14,7 @@ export const ALLOWED_SUBJECTS = [
 export const subjectLabels = {
   'general-enquiry': 'General Enquiry',
   'school-workshop-enquiry': 'School Workshop',
+  'classroom-kit-interest': 'Classroom Kit Interest',
   'corporate-workshop-enquiry': 'Corporate Workshop',
   'venue-partnership-enquiry': 'Venue Partnership',
   'surplus-material-enquiry': 'Surplus Material Partnership',

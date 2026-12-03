@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { sendJson, parseRequestBody, formatZodError } from '../../lib/apiHelper.js';
 import { requireAdmin } from '../../lib/adminAuth.js';
 import prisma from '../../lib/prisma.js';
+import { readImageDataUrl, MAX_BLOCK_IMAGE_BYTES } from '../../lib/imageData.js';
 import {
   TypeConfigSchema,
   readTypeConfig,
@@ -135,6 +136,32 @@ async function handleSlideOps(body: any, res: any): Promise<any> {
   }
 }
 
+const BlockImageSchema = z.object({ kind: z.literal('block-image'), typeId: z.string().uuid(), image: z.string().max(2_600_000) });
+const MAX_BLOCK_IMAGES = 40;
+
+/** Uploads a picture for an Image block. The block keeps the returned id; images no block uses are dropped when the type is saved. */
+async function handleBlockImage(body: any, res: any): Promise<any> {
+  const parsed = BlockImageSchema.safeParse(body);
+  if (!parsed.success) {
+    const formatted = formatZodError(parsed.error);
+    return sendJson(res, 400, { error: formatted.message, fieldErrors: formatted.fieldErrors });
+  }
+  const img = readImageDataUrl(parsed.data.image, MAX_BLOCK_IMAGE_BYTES);
+  if ('error' in img) return sendJson(res, 400, { error: img.error });
+  try {
+    const type = await prisma.workshopType.findUnique({ where: { id: parsed.data.typeId }, select: { id: true } });
+    if (!type) return sendJson(res, 404, { error: 'Workshop type not found.' });
+    const have = await prisma.workshopTypeImage.count({ where: { typeId: parsed.data.typeId } });
+    if (have >= MAX_BLOCK_IMAGES) return sendJson(res, 400, { error: `A workshop type can hold up to ${MAX_BLOCK_IMAGES} uploaded images.` });
+    const row = await prisma.workshopTypeImage.create({ data: { typeId: parsed.data.typeId, image: img.bytes, contentType: img.contentType }, select: { id: true } });
+    res.setHeader('Cache-Control', 'no-store');
+    return sendJson(res, 200, { imageId: row.id });
+  } catch (err) {
+    console.error('[admin/workshop-types] Image upload failed:', err);
+    return sendJson(res, 500, { error: setupHint(err) || 'Failed to save the image.' });
+  }
+}
+
 function setupHint(err: any): string | null {
   const msg = String(err?.message || '');
   if (err?.code === 'P2021' || err?.code === 'P2022' || /workshop_type|workshopType|does not exist/i.test(msg)) {
@@ -198,6 +225,7 @@ export default async function handler(req: any, res: any): Promise<any> {
       if (!['slide', 'slide-notes', 'slide-delete', 'slide-move'].includes(body.kind)) return sendJson(res, 400, { error: 'Unknown slide action.' });
       return handleSlideOps(body, res);
     }
+    if (body && body.kind === 'block-image') return handleBlockImage(body, res);
     const parsed = TypeSchema.safeParse(body);
     if (!parsed.success) {
       const formatted = formatZodError(parsed.error);
@@ -210,6 +238,9 @@ export default async function handler(req: any, res: any): Promise<any> {
         const existing = await prisma.workshopType.findUnique({ where: { id }, select: { id: true } });
         if (!existing) return sendJson(res, 404, { error: 'Workshop type not found.' });
         type = await prisma.workshopType.update({ where: { id }, data: { name, config }, select: { id: true, name: true, config: true, updatedAt: true } });
+        // Uploaded block images that no block uses any more (replaced or removed) are cleaned up.
+        const used = (config.blocks ?? []).flatMap((b: any) => (b.type === 'image' && b.imageId ? [b.imageId as string] : []));
+        await prisma.workshopTypeImage.deleteMany({ where: { typeId: id, id: { notIn: used } } });
       } else {
         type = await prisma.workshopType.create({ data: { name, config }, select: { id: true, name: true, config: true, updatedAt: true } });
       }

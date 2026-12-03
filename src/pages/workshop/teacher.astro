@@ -210,7 +210,12 @@ const f = teacherForm;
     try {
       const res = await fetch(`/api/workshop?code=${encodeURIComponent(code)}`, { headers: { Accept: "application/json" } });
       if (res.ok) {
-        const data = (await res.json()) as { workshop: Workshop; type?: { config?: { teacherForm?: TeacherFormConfig } } };
+        const data = (await res.json()) as { workshop: Workshop; type?: { config?: { teacherForm?: TeacherFormConfig; teacherFeedback?: boolean } } };
+        if (data.type?.config?.teacherFeedback === false) {
+          gate.hidden = false;
+          gateMsg("Teacher feedback isn't being collected for this workshop. Thank you for coming.");
+          return;
+        }
         const url = new URL(location.href);
         url.searchParams.set("c", data.workshop.code);
         history.replaceState(null, "", url.toString());

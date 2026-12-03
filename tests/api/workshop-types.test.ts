@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const db = vi.hoisted(() => ({
   workshop: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   workshopType: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  workshopTypeImage: { deleteMany: vi.fn() },
 }));
 vi.mock('../../src/lib/prisma.js', () => ({ default: db }));
 

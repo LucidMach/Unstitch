@@ -20,7 +20,7 @@ export const subjectTracks: SubjectTrack[] = [
     tag: 'Systems',
     title: 'Sustainable Lifecycles & Circular Economy',
     description:
-      'Students learn circular economy principles by visiting global traditional packaging techniques, then prototype reimagined 3D packaging without glue.',
+      'Learn circular economy principles through traditional packaging techniques from around the world, then prototype reimagined 3D packaging without glue.',
     curriculumFit: 'Geography, Design and Technology',
   },
   {
@@ -28,7 +28,7 @@ export const subjectTracks: SubjectTrack[] = [
     tag: 'STEAM',
     title: 'Tactile STEAM & Geometry',
     description:
-      'Students explore structural thinking and spatial reasoning using tactile geometry, symmetry, pattern and tessellation to transform 2D flat tiles into 3D structures.',
+      'Explore structural thinking and spatial reasoning through geometry, symmetry, pattern and tessellation, turning flat tiles into 3D structures.',
     curriculumFit: 'Mathematics, Design and Technology',
   },
   {
@@ -36,7 +36,7 @@ export const subjectTracks: SubjectTrack[] = [
     tag: 'Value & Identity',
     title: 'Community Eco-Emblem',
     description:
-      "Students collaborate, design, prototype and pitch simplified, abstract emblems that physically represent the school's values that becomes a permanent school asset.",
+      "Collaborate to design, prototype and pitch an abstract emblem of the school's values that becomes a permanent school asset.",
     curriculumFit: 'Wellness, Design and Technology (Graphic and Branding)',
   },
   {
@@ -44,7 +44,7 @@ export const subjectTracks: SubjectTrack[] = [
     tag: 'Systems',
     title: 'Architectural Systems in Spaces',
     description:
-      'Students construct interior spatial elements, acoustic wall paneling, or architectural models using the tile system.',
+      'Construct interior elements, acoustic wall panelling or architectural models with the tile system.',
     curriculumFit: 'Engineering, Design and Technology (Spatial Design)',
   },
   {
@@ -52,7 +52,7 @@ export const subjectTracks: SubjectTrack[] = [
     tag: 'STEAM',
     title: 'Interactive E-Textiles & Wearable Tech',
     description:
-      'Students rapid prototype a smart garment or an interactive soft sculpture that reacts to light, touch or sound with simple open-source hardware such as micro:bits or conductive thread.',
+      'Prototype a smart garment or soft sculpture that reacts to light, touch or sound, using simple open-source hardware such as micro:bits or conductive thread.',
     curriculumFit: 'Digital Technologies, Design and Technology',
     note: 'Currently only available to schools with electronic kits.',
   },
@@ -60,8 +60,8 @@ export const subjectTracks: SubjectTrack[] = [
     id: 'textile-animation',
     tag: 'Value & Identity',
     title: 'Textile Animation',
-    description: 'Students direct and build creative storytelling through tactile frame-by-frame animation.',
-    curriculumFit: 'Media & Visual Arts',
+    description: 'Direct and build creative stories through tactile frame-by-frame animation.',
+    curriculumFit: 'Media and Visual Arts',
   },
 ];
 

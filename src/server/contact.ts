@@ -29,6 +29,8 @@ const DETAIL_LABELS: Record<string, string> = {
   tracks: 'Theme / track',
   hearAbout: 'Heard about Unstitch via',
   accessibilityNeeds: 'Accessibility needs',
+  tileNetwork: 'School tile network',
+  classroomKit: 'Classroom Kit',
 };
 
 const detailLabel = (key: string) =>
@@ -194,7 +196,7 @@ export default async function handler(req: any, res: any): Promise<any> {
 
       // School enquiries get the school's name in the subject line so a
       // proposal queue in the hello@ inbox is scannable at a glance.
-      const schoolName = subject === 'school-workshop-enquiry' && typeof details?.schoolName === 'string' ? details.schoolName.replace(/[\r\n]+/g, ' ') : '';
+      const schoolName = (subject === 'school-workshop-enquiry' || subject === 'classroom-kit-interest') && typeof details?.schoolName === 'string' ? details.schoolName.replace(/[\r\n]+/g, ' ') : '';
       const schoolSuffix = schoolName ? ` — ${schoolName}` : '';
 
       const detailLines = Object.entries(details || {})

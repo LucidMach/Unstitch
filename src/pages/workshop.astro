@@ -225,6 +225,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
                 </div>
               </div>
 
+              <div class="wk-fb__block" data-wk-fb-custom hidden></div>
+
               <div class="wk-fb__foot">
                 <p class="wk-fb__error" role="alert" data-wk-fb-error hidden></p>
                 <button class="btn btn-filled wk-fb__send" type="submit" data-wk-fb-submit>Send feedback</button>
@@ -238,7 +240,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           </div>
         </div>
         <!-- A booking that runs a custom workshop type: the page is built from the type's settings (see applyType). -->
-        <div class="wk-wrap wk-wrap--wide wk-custom" data-wk-custom hidden></div>
+        <div class="wk-custom" data-wk-custom hidden></div>
       </section>
 
       <!-- ===== FACILITATOR ===== -->
@@ -648,8 +650,67 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   @keyframes wk-deal-flip { from { transform: rotateY(90deg); opacity: 0.4; } to { transform: rotateY(0); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .wk-deal__tile.is-dealt .wk-deal__in { animation: none; } }
   .wk-deal__go { cursor: pointer; }
-  .wk-blkcols { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 36px; }
-  @media (min-width: 760px) { .wk-blkcols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-blkcols > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+  /* text styles: a promo headline, a caption, small print */
+  .wk-txt--promo { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.7rem, 4.5vw, 2.4rem); line-height: 1.12; max-width: 28ch; margin: 0 0 8px; overflow-wrap: break-word; }
+  .wk-txt--caption { color: #555; font-size: 0.95rem; line-height: 1.5; margin: 0 0 14px; max-width: 64ch; }
+  .wk-txt--small { font-size: 0.8rem; line-height: 1.4; opacity: 0.7; margin: 0 0 8px; max-width: 70ch; }
+  .wk-blk__fig .wk-txt--promo { margin-top: 12px; }
+  .wk-blk__fig .wk-txt--caption { margin-top: 6px; }
+  .wk-blk__fig .wk-txt--small { margin-top: 10px; }
+  .wk-blk__fig .wk-promo__btn { margin-top: 6px; }
+  .wk-blk__fig .wk-promo__btn { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .wk-blk__fig .wk-promo__btn:hover { background: #4a3f50; }
+  /* custom participant feedback questions (on the dark feedback band) */
+  .wk-fbq { display: grid; gap: 8px; padding: 12px 0 10px; border-top: 1px solid rgba(250, 247, 242, 0.16); }
+  .wk-fbq__label { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; }
+  .wk-fbq__hint { display: block; margin-top: 3px; font-weight: 400; font-size: 0.82rem; line-height: 1.4; color: #bdb4c2; }
+  .wk-fbq__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wk-fbq__choice { display: inline-flex; align-items: flex-start; gap: 10px; padding: 9px 16px; border: 1.5px solid #FAF7F2; border-radius: 20px; cursor: pointer; font-size: 0.95rem; line-height: 1.35; max-width: 100%; }
+  .wk-fbq__choice input { margin-top: 2px; flex: none; }
+  .wk-fbq__section { font-family: var(--font-display); font-size: 1.2rem; margin: 10px 0 0; color: #FAF7F2; }
+  input.wk-fbq__text { font: inherit; font-size: 1rem; padding: 9px 11px; border: 1.5px solid #FAF7F2; border-radius: var(--radius); background: #fff; color: var(--ink); width: 100%; box-sizing: border-box; }
+  .wk-fbq__choice:has(input:checked) { background: #F7D55C; color: var(--ink); border-color: #F7D55C; }
+  .wk-fbq__choice input { accent-color: #382F3D; width: 16px; height: 16px; margin: 0; }
+  .wk-fbq__choice:has(input:focus-visible) { outline: 3px solid #F7D55C; outline-offset: 2px; }
+  textarea.wk-fbq__text { font: inherit; font-size: 1rem; padding: 9px 11px; border: 1.5px solid #FAF7F2; border-radius: var(--radius); background: #fff; color: var(--ink); width: 100%; resize: vertical; }
+  /* the photo gallery block */
+  .wk-gal__form { display: grid; gap: 10px; max-width: 560px; margin: 10px 0 14px; padding: 16px; border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; }
+  .wk-gal__form label { font-weight: 600; font-size: 0.92rem; display: grid; gap: 4px; }
+  .wk-gal__form input[type="text"], .wk-gal__form input[type="email"] { font: inherit; font-size: 1rem; padding: 9px 11px; border: 1.5px solid var(--ink); border-radius: var(--radius); width: 100%; }
+  .wk-gal__consent { display: flex !important; grid-template-columns: none; gap: 10px; align-items: flex-start; font-weight: 500 !important; }
+  .wk-gal__consent input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: #7A4D6E; }
+  .wk-gal__preview { max-width: 100%; max-height: 260px; border-radius: 12px; object-fit: contain; justify-self: start; }
+  .wk-gal__msg { margin: 0; font-weight: 600; }
+  .wk-gal__msg.is-error { color: #a12a1a; }
+  .wk-gal__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 10px; }
+  .wk-gal__item { margin: 0; }
+  .wk-gal__item img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: #eee; }
+  .wk-gal__item figcaption { font-size: 0.9rem; margin-top: 6px; line-height: 1.3; }
+  .wk-gal__empty { margin: 6px 0 0; opacity: 0.75; }
+  .wk-blkcols { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  @media (min-width: 900px) { .wk-blkcols { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); } }
+  /* a workshop type's page: ordinary blocks in the wide column, rows of columns in a tinted band like the school workshop's build phase */
+  .wk-custom__row { padding-bottom: 8px; }
+  .wk-custom > .wk-custom__row:last-child { padding-bottom: 56px; }
+  .wk-build .wk-blk { padding-top: 20px; }
+  .wk-build .wk-blk__text, .wk-build .wk-txt--caption { color: var(--ink); }
+  .wk-fonly { border-left: 4px dashed #B784A7; padding-left: 14px; margin-top: 18px; }
+  .wk-fonly__tag { margin: 0 0 4px; font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text-on-pale); }
+  .wk-blk__fig .wk-play__shot { margin-top: 4px; }
+  .wk-gal__open { margin: 0 0 14px; }
+  /* the three columns of a band line up: heading, a two-line caption, the main picture, then one centred action */
+  @media (min-width: 900px) { .wk-build .wk-blkcols > .wk-blk > .wk-muted { min-height: 3em; } }
+  .wk-build .wk-deal { margin-bottom: 14px; }
+  .wk-build .wk-deal__tile { aspect-ratio: 5 / 6; min-height: 300px; }
+  /* the playground picture is the same size as the prompt card beside it (the screenshot is cropped to fit) */
+  .wk-build .wk-play__shot { aspect-ratio: 5 / 6; min-height: 300px; }
+  .wk-build .wk-play__shot img { height: 100%; object-fit: cover; object-position: 62% 50%; }
+  .wk-build .wk-deal__go { display: block; margin: 0 auto; min-width: 200px; }
+  .wk-blk .wk-play__cta .btn, .wk-gal__form .btn { min-width: 200px; }
+  .wk-gal__form { max-width: none; margin: 0; border: 2px solid var(--ink); }
+  .wk-gal__form .btn { justify-self: center; }
+  .wk-gal__form input[type="file"] { font: inherit; font-size: 0.95rem; max-width: 100%; }
+  .wk-gal__form input[type="file"]::file-selector-button { font: inherit; font-weight: 600; margin-right: 10px; padding: 8px 14px; border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; color: var(--ink); cursor: pointer; }
   .wk-custom .wk-feedback { border-radius: 22px; margin-top: 32px; overflow: hidden; }
   .wk-custom .wk-feedback__inner { width: auto; margin: 0; padding: 28px 24px 32px; }
   .wk-promo { --c-bg: #382F3D; --c-fg: #fff; margin: 22px 0 4px; background: var(--c-bg); color: var(--c-fg); border-radius: 22px; padding: 26px; display: flex; flex-wrap: wrap; gap: 22px; align-items: center; justify-content: space-between; box-shadow: 0 2px 0 rgba(56,47,61,0.35), 0 14px 24px -14px rgba(56,47,61,0.55); }
@@ -929,6 +990,9 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   .wk-qr__fallback strong { display: block; font-family: var(--font-display); font-size: 3.4cqw; letter-spacing: 0.08em; margin-top: 0.6cqw; }
   .wk-qr__line { position: absolute; margin: 0; text-align: center; color: #FAF7F2; font-size: 1.45cqw; line-height: 1.3; }
   .wk-qr__line strong { color: #F7D55C; letter-spacing: 0.08em; }
+  /* on a workshop type's own slides (often light) the typed line sits on a white label so it always reads */
+  .wk-qr__line--card { background: #fff; color: var(--ink); border-radius: 0.8cqw; padding: 0.25cqw 0.6cqw; box-sizing: border-box; display: grid; place-items: center; font-weight: 600; }
+  .wk-qr__line--card strong { color: #7A4D6E; }
   .wk-qr--small { padding: 0.6cqw; border-radius: 0.8cqw; }
   .wk-qr--small .wk-qr__fallback { font-size: 0.85cqw; line-height: 1.25; overflow-wrap: anywhere; }
   .wk-qr--small .wk-qr__fallback strong { font-size: 1.5cqw; margin-top: 0.3cqw; letter-spacing: 0.04em; }
@@ -1012,7 +1076,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   // A custom workshop type, as GET /api/workshop returns it (config is checked server-side by workshopTypeConfig.ts).
   type WorkshopTypeInfo = {
     id: string; name: string; slides?: number; v?: number;
-    config: { title?: string; phases: { title: string; short?: string; minutes: number }[]; clockFromSlide: number; anchors: Record<string, number>; teacherForm?: TeacherFormConfig; blocks?: Block[]; cardDecks?: CardDeck[] };
+    config: { title?: string; phases: { title: string; short?: string; minutes: number }[]; clockFromSlide: number; anchors: Record<string, number>; teacherForm?: TeacherFormConfig; blocks?: Block[]; cardDecks?: CardDeck[]; participantForm?: TeacherFormConfig; teacherFeedback?: boolean; participantFeedback?: boolean; slideQrs?: { slide: number; kind: string; x: number; y: number; size: number }[] };
   };
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -1109,6 +1173,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   // ---------------------------------------------------------------- tabs
   const tabs = $$<HTMLButtonElement>("[data-wk-tab]");
   function selectTab(name: string, focus = true) {
+    if (name === "teacher" && $("#tab-teacher").hidden) name = "participants";
     if ((name === "facilitator" || name === "teacher") && !isFacilitator) name = "participants";
     tabs.forEach((t) => {
       const on = t.dataset.wkTab === name;
@@ -1160,34 +1225,52 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
 
   function fbMessage(text: string) { fbError.textContent = text; fbError.hidden = !text; }
 
+  // A workshop type can bring its own participant questions; applyType() sets this and draws them in place of the five statements.
+  let fbCustom: TeacherFormConfig | null = null;
+  function useCustomParticipantForm(f: TeacherFormConfig) {
+    fbCustom = f;
+    fbForm.querySelectorAll<HTMLElement>(":scope > .wk-fb__block").forEach((blk) => { blk.hidden = true; });
+    const host = $("[data-wk-fb-custom]");
+    renderTeacherQuestions(host, f, "fbq", { q: "wk-fbq", label: "wk-fbq__label", hint: "wk-fbq__hint", choices: "wk-fbq__choices", choice: "wk-fbq__choice", textarea: "wk-fbq__text", section: "wk-fbq__section", input: "wk-fbq__text" });
+    host.hidden = false;
+  }
   fbForm.addEventListener("change", () => fbMessage(""));
   fbForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     fbMessage("");
     if (!currentWorkshop) return;
-    const scores: Record<string, number> = {};
-    for (const key of ["reuse", "connect", "spatial", "discover", "team"]) {
-      const picked = fbForm.querySelector(`[data-wk-fb-score="${key}"]:checked`) as HTMLInputElement | null;
-      if (picked) scores[key] = Number(picked.value);
+    let payload: Record<string, unknown>;
+    if (fbCustom) {
+      const got = collectTeacherAnswers($("[data-wk-fb-custom]"), fbCustom, "fbq");
+      if ("error" in got) { fbMessage(got.error); return; }
+      if (!Object.keys(got.answers).length) { fbMessage("Answer at least one question before sending."); return; }
+      payload = { code: currentWorkshop.code, submissionId, kind: "student", answers: got.answers };
+    } else {
+      const scores: Record<string, number> = {};
+      for (const key of ["reuse", "connect", "spatial", "discover", "team"]) {
+        const picked = fbForm.querySelector(`[data-wk-fb-score="${key}"]:checked`) as HTMLInputElement | null;
+        if (picked) scores[key] = Number(picked.value);
+      }
+      if (Object.keys(scores).length < 5) { fbMessage("Please answer all five statements."); return; }
+      const val = (sel: string) => ($(sel) as HTMLInputElement).value.trim();
+      payload = {
+        code: currentWorkshop.code,
+        submissionId,
+        kind: "student",
+        scores,
+        teamName: val("[data-wk-fb-name]"),
+        whatWeMade: val("[data-wk-fb-made]"),
+        interesting: val("[data-wk-fb-interesting]"),
+        wouldChange: val("[data-wk-fb-change]"),
+      };
     }
-    if (Object.keys(scores).length < 5) { fbMessage("Please answer all five statements."); return; }
-    const val = (sel: string) => ($(sel) as HTMLInputElement).value.trim();
     fbSubmit.disabled = true;
     fbSubmit.textContent = "Sending…";
     try {
       const res = await fetch("/api/workshop", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          code: currentWorkshop.code,
-          submissionId,
-          kind: "student",
-          scores,
-          teamName: val("[data-wk-fb-name]"),
-          whatWeMade: val("[data-wk-fb-made]"),
-          interesting: val("[data-wk-fb-interesting]"),
-          wouldChange: val("[data-wk-fb-change]"),
-        }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         try { localStorage.setItem(fbKey(), "sent"); } catch { /* fine without it */ }
@@ -1199,7 +1282,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       }
       if (res.status === 410) fbMessage("This workshop has finished, so feedback is closed.");
       else if (res.status === 429) fbMessage("Lots of people are sending at once. Wait a moment and try again.");
-      else if (res.status === 400) fbMessage("Something is missing. Check that all five statements have an answer, then try again.");
+      else if (res.status === 400) fbMessage(fbCustom ? "Something is missing. Check the questions, then try again." : "Something is missing. Check that all five statements have an answer, then try again.");
       else fbMessage((await devDetail(res)) || "We couldn't send that. Check your connection and try again.");
     } catch {
       fbMessage("We couldn't send that. Check your connection and try again.");
@@ -1544,7 +1627,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     typed?: boolean; srcFor?: (n: number) => string;
   };
   type Box = { x: number; y: number; w: number; h: number };
-  type QrKind = "student" | "feedback" | "teacher";
+  type QrKind = "student" | "feedback" | "teacher" | "gallery";
   type QrCfg = { slide: number; kind: QrKind; box: Box; line?: Box; small?: boolean };
   type SlideNote = { n: number; section: string; title: string; notes: string; base?: string; edited?: boolean };
   type Snapshot = { idx: number; running: boolean; endAt: number; remaining: number; finished: boolean; slide: number };
@@ -1712,6 +1795,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   const linkFor = (kind: QrKind): string => {
     const code = encodeURIComponent(currentWorkshop?.code ?? "");
     if (kind === "teacher") return `${location.origin}/workshop/teacher?c=${code}`;
+    if (kind === "gallery") return `${location.origin}/workshop/gallery?c=${code}`;
     return `${location.origin}/workshop?c=${code}${kind === "feedback" ? "#feedback" : ""}`;
   };
   async function buildQr() {
@@ -1742,15 +1826,17 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     el.style.left = `${b.x * 100}%`; el.style.top = `${b.y * 100}%`;
     el.style.width = `${b.w * 100}%`; el.style.height = `${b.h * 100}%`;
   }
-  // One box (and, where the slide has room, one typed line) per QR, placed in each stage.
+  // One box (and, where the slide has room, one typed line) per QR, placed in each stage. Called again when a workshop type brings its own.
+  function buildQrBoxes() {
   stages.forEach((st) => {
+    st.querySelectorAll(".wk-qr, .wk-qr__line").forEach((n) => n.remove());
     deckCfg.qr.forEach((q, i) => {
       const box = document.createElement("div");
       box.className = `wk-qr${q.small ? " wk-qr--small" : ""}`;
       box.dataset.wkQr = String(i);
       box.hidden = true;
       const img = document.createElement("img");
-      img.alt = q.kind === "teacher" ? "QR code that opens the teacher feedback form" : q.kind === "feedback" ? "QR code that opens the student feedback form" : "QR code that opens today's workshop page";
+      img.alt = q.kind === "teacher" ? "QR code that opens the teacher feedback form" : q.kind === "feedback" ? "QR code that opens the reflection form" : q.kind === "gallery" ? "QR code that opens the photo gallery" : "QR code that opens today's workshop page";
       img.hidden = true;
       const fb = document.createElement("p");
       fb.className = "wk-qr__fallback";
@@ -1760,7 +1846,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       st.append(box);
       if (q.line) {
         const line = document.createElement("p");
-        line.className = "wk-qr__line";
+        line.className = deckCfg.typed ? "wk-qr__line wk-qr__line--card" : "wk-qr__line";
         line.dataset.wkQrLine = String(i);
         line.hidden = true;
         placeBox(line, q.line);
@@ -1768,6 +1854,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       }
     });
   });
+  }
+  buildQrBoxes();
 
   let deckBroken = false;
   function paintStage(st: HTMLElement) {
@@ -1790,14 +1878,14 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       if (url) { qrImg.src = url; qrImg.hidden = false; fb.hidden = true; }
       else if (qrFailed) {
         qrImg.hidden = true; fb.hidden = false; fb.innerHTML = "";
-        const path = q.kind === "teacher" ? "/workshop/teacher" : "/workshop";
+        const path = q.kind === "teacher" ? "/workshop/teacher" : q.kind === "gallery" ? "/workshop/gallery" : "/workshop";
         // The small boxes on the feedback slide have little room, so they get the bare address.
         fb.append(q.small ? `${host}${path}` : `Go to ${host}${path} and type`);
         const strong = document.createElement("strong"); strong.textContent = code; fb.append(strong);
       } else { qrImg.hidden = true; fb.hidden = true; }
       if (line) {
         line.innerHTML = "";
-        line.append(`Or go to ${host}/workshop and type `);
+        line.append(`Or go to ${host}${q.kind === "teacher" ? "/workshop/teacher" : q.kind === "gallery" ? "/workshop/gallery" : "/workshop"} and type `);
         const strong = document.createElement("strong"); strong.textContent = code; line.append(strong);
       }
     });
@@ -1914,6 +2002,105 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     if (text !== undefined) node.textContent = text;
     return node;
   }
+  // ----- the photo gallery block: participants share a photo (hidden until the team approves it); approved photos show below
+  function compressPhoto(file: File): Promise<string> {
+    return (async () => {
+      const bmp = await createImageBitmap(file);
+      let width = Math.min(1600, bmp.width);
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = Math.max(1, Math.round((bmp.height * width) / bmp.width));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("no canvas");
+        ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        const quality = [0.82, 0.72, 0.62, 0.52, 0.45, 0.4][attempt];
+        let blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", quality));
+        if (!blob || blob.type !== "image/webp") blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
+        if (blob && blob.size <= 1_300_000) {
+          bmp.close?.();
+          return await new Promise<string>((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(String(fr.result)); fr.onerror = () => reject(fr.error); fr.readAsDataURL(blob as Blob); });
+        }
+        width = Math.round(width * 0.8);
+      }
+      bmp.close?.();
+      throw new Error("too large");
+    })();
+  }
+  function buildGallery(b: Extract<Block, { type: "gallery" }>): HTMLElement {
+    const s = el("section", "wk-blk");
+    s.append(el("h2", "wk-h2", b.title || "Share a photo"));
+    s.append(el("p", "wk-muted", b.intro || "Add a photo of what you made."));
+    // The photos themselves live on their own page (/workshop/gallery). The link to it stays hidden until the block's "Show a link" is on.
+    if (b.showLink) {
+      const open = el("p", "wk-gal__open");
+      const openLink = el("a", "btn btn-filled", "Open the photo gallery");
+      openLink.href = `/workshop/gallery?c=${encodeURIComponent(currentWorkshop?.code ?? "")}`;
+      openLink.target = "_blank"; openLink.rel = "noopener";
+      open.append(openLink);
+      s.append(open);
+    }
+    const form = el("form", "wk-gal__form");
+    form.noValidate = true;
+    const field = (label: string, input: HTMLElement) => { const l = el("label", "", label); l.append(input); return l; };
+    const file = el("input"); file.type = "file"; file.accept = "image/*";
+    const preview = el("img", "wk-gal__preview"); preview.alt = "Your photo"; preview.hidden = true;
+    const caption = el("input"); caption.type = "text"; caption.maxLength = 200; caption.autocomplete = "off";
+    form.append(field("Choose a photo", file), preview, field("Caption (optional)", caption));
+    // Contact details (email) are asked in the reflection form instead, so the photo form only offers a first name.
+    let nameIn: HTMLInputElement | null = null;
+    if (b.askContact) {
+      nameIn = el("input"); nameIn.type = "text"; nameIn.maxLength = 80; nameIn.autocomplete = "given-name";
+      form.append(field("Your first name (optional, shown under your photo)", nameIn));
+    }
+    const consent = el("label", "wk-gal__consent");
+    const tick = el("input"); tick.type = "checkbox";
+    consent.append(tick, el("span", "", "I'm happy for the Unstitch team to share this photo on this page."));
+    form.append(consent);
+    if (b.note) form.append(el("p", "wk-txt--small", b.note));
+    const msg = el("p", "wk-gal__msg"); msg.setAttribute("role", "status");
+    const send = el("button", "btn btn-filled", "Share photo"); send.type = "submit";
+    form.append(send, msg);
+    s.append(form);
+
+    const say = (t: string, error = false) => { msg.textContent = t; msg.classList.toggle("is-error", error); };
+    let prepared: string | null = null;
+    let photoSubmission = newSubmissionId();
+    file.addEventListener("change", async () => {
+      prepared = null; preview.hidden = true; say("");
+      const f = file.files?.[0];
+      if (!f) return;
+      if (!f.type.startsWith("image/")) { say("Please choose a photo (an image file).", true); return; }
+      try { prepared = await compressPhoto(f); preview.src = prepared; preview.hidden = false; }
+      catch { say("That photo couldn't be read. Try another one.", true); }
+    });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentWorkshop) return;
+      if (!prepared) { say("Choose a photo first.", true); return; }
+      if (!tick.checked) { say("Please tick the box to say you're happy for the team to share it.", true); return; }
+      send.disabled = true; say("Sending…");
+      try {
+        const res = await fetch("/api/workshop", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            kind: "photo", code: currentWorkshop.code, submissionId: photoSubmission, image: prepared, consent: true,
+            caption: caption.value.trim(), displayName: nameIn?.value.trim() || "", contact: "",
+          }),
+        });
+        if (res.ok) {
+          say("Thank you! Your photo will appear in the gallery once the team has had a look at it.");
+          form.reset(); prepared = null; preview.hidden = true; photoSubmission = newSubmissionId();
+        } else if (res.status === 410) say("This workshop has finished, so photos are closed.", true);
+        else if (res.status === 429) say("Lots of people are sending at once. Wait a moment and try again.", true);
+        else say((await res.json().catch(() => ({} as { error?: string }))).error || "We couldn't send that. Check your connection and try again.", true);
+      } catch { say("We couldn't send that. Check your connection and try again.", true); }
+      finally { send.disabled = false; }
+    });
+    return s;
+  }
+
   // The participant page of a workshop type: the blocks the team built in Admin, top to bottom. With none, a heading and the plan.
   function renderBlocks(type: WorkshopTypeInfo): HTMLElement[] {
     const cfg = type.config;
@@ -1922,6 +2109,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       : [{ id: "h", type: "heading", title: cfg.title || type.name }, { id: "p", type: "plan" }];
     const decks = new Map((cfg.cardDecks || []).map((d) => [d.id, d]));
     let firstHeading = true;
+    // a block marked facilitator-only is for the facilitator link; the reflection form can be switched off for a whole type
+    const shown = blocks.filter((b) => (!b.facilitatorOnly || isFacilitator) && !(b.type === "feedback" && cfg.participantFeedback === false));
     const section = (b: Block, title?: string) => {
       const s = el("section", "wk-blk");
       if (title) s.append(el("h2", "wk-h2", title));
@@ -1930,16 +2119,28 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     const build = (b: Block): HTMLElement => {
       if (b.type === "heading") {
         const hero = el("div", firstHeading ? "wk-hero" : "wk-blk");
-        if (firstHeading) hero.append(el("p", "wk-eyebrow", "Today's workshop"), el("h1", "wk-hero__title", b.title));
+        if (firstHeading) hero.append(el("p", "wk-eyebrow", b.eyebrow || "Today's workshop"), el("h1", "wk-hero__title", b.title));
         else hero.append(el("h2", "wk-h2", b.title));
-        if (b.intro) hero.append(el("p", firstHeading ? "wk-hero__lead" : "wk-blk__text", b.intro));
+        if (b.intro) hero.append(el("p", firstHeading ? "wk-hero__lead" : "wk-muted", b.intro));
+        if (firstHeading) {
+          // chips under the intro, like "45 minutes · Teams of 5" on the school workshop page
+          const chips = el("ul", "wk-facts");
+          const li = (t: string) => { const x = el("li"); x.textContent = t; chips.append(x); };
+          const mins = TOTAL_MS / 60000;
+          li(mins >= 90 && mins % 30 === 0 ? `${mins / 60} hours` : `${mins} minutes`);
+          (b.facts || []).forEach(li);
+          hero.append(chips);
+        }
         firstHeading = false;
         return hero;
       }
       if (b.type === "plan") {
         const plan = el("section", "wk-plan-band");
         plan.append(el("h2", "wk-h2", b.title || "Plan for the session"));
-        plan.append(el("p", "wk-blk__text", `${TOTAL_MS / 60000} minutes in all`));
+        const bar = el("div", "wk-timeline");
+        bar.setAttribute("aria-hidden", "true");
+        phases.forEach((p, i) => { const seg = el("span", `wk-timeline__seg wk-timeline__seg--${i % 2}`); seg.style.flex = String(p.minutes); bar.append(seg); });
+        plan.append(bar);
         const list = el("ol", "wk-mini");
         phases.forEach((p, i) => {
           const li = el("li", `wk-mini__item wk-mini__item--${i % 2}`);
@@ -1959,7 +2160,8 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       }
       if (b.type === "text") {
         const s = section(b, b.title);
-        b.body.split(/\n{2,}/).forEach((para) => s.append(el("p", "wk-blk__text", para)));
+        const cls = b.style && b.style !== "body" ? `wk-txt--${b.style}` : "wk-blk__text";
+        b.body.split(/\n{2,}/).forEach((para) => s.append(el("p", cls, para)));
         return s;
       }
       if (b.type === "links") {
@@ -1974,22 +2176,52 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
         return s;
       }
       if (b.type === "image") {
+        // like "Explore in the playground" on the school workshop page: heading, a line of caption, the picture, the button, then small print
         const fig = el("figure", "wk-blk wk-blk__fig");
+        if (b.headline) fig.append(el("h2", "wk-h2", b.headline));
+        if (b.caption) fig.append(el("p", "wk-muted", b.caption));
         const img = el("img");
-        img.src = b.url; img.alt = b.alt; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
-        fig.append(img);
-        if (b.caption) fig.append(el("figcaption", "", b.caption));
+        img.src = b.imageId ? `/api/workshop?typeImg=${encodeURIComponent(b.imageId)}` : (b.url || "");
+        img.alt = b.alt; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+        if (b.buttonLabel && b.buttonUrl) {
+          const shot = el("a", "wk-play__shot");
+          shot.href = b.buttonUrl; shot.target = "_blank"; shot.rel = "noopener noreferrer";
+          shot.setAttribute("aria-label", b.buttonLabel);
+          shot.append(img);
+          const cta = el("p", "wk-play__cta");
+          const a = el("a", "btn btn-filled", b.buttonLabel);
+          a.href = b.buttonUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
+          cta.append(a);
+          fig.append(shot, cta);
+        } else {
+          const shot = el("div", "wk-play__shot");
+          shot.append(img);
+          fig.append(shot);
+        }
+        if (b.note) fig.append(el("p", "wk-txt--small", b.note));
         return fig;
       }
+      if (b.type === "list") {
+        const s = section(b, b.title);
+        if (b.intro) s.append(el("p", "wk-muted", b.intro));
+        const ul = el(b.numbered ? "ol" : "ul", "wk-blk__list");
+        if (b.numbered) ul.style.listStyle = "decimal";
+        b.items.forEach((t) => ul.append(el("li", "", t)));
+        s.append(ul);
+        return s;
+      }
+      if (b.type === "gallery") return buildGallery(b);
       if (b.type === "feedback") {
         // the page's own anonymous feedback form (the same one the school workshop uses), moved in here and shown
         const band = document.querySelector<HTMLElement>("[data-wk-feedback]");
         if (!band) return el("div");
         band.style.display = "";
         const h = band.querySelector("#wk-fb-h");
-        if (h && b.title) h.textContent = b.title;
+        const title = b.title || type.config.participantForm?.title;
+        if (h && title) h.textContent = title;
         const lead = band.querySelector(".wk-feedback__lead");
-        if (lead && b.intro) lead.textContent = b.intro;
+        const intro = b.intro || type.config.participantForm?.intro;
+        if (lead && intro) lead.textContent = intro;
         return band;
       }
       if (b.type === "promo") {
@@ -2026,7 +2258,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       }
       // prompt cards: a Shuffle button deals one random card from each deck; a deck can be locked to keep its card
       const s = section(b, b.title || "Prompt cards");
-      if (b.intro) s.append(el("p", "wk-blk__text", b.intro));
+      s.append(el("p", "wk-muted", b.intro || "Tap Shuffle to deal a prompt. Lock the ones you like."));
       const used = b.deckIds.map((id) => decks.get(id)).filter((d): d is CardDeck => !!d);
       const grid = el("div", "wk-deal");
       const state = used.map(() => ({ card: "", sub: "", locked: false }));
@@ -2139,17 +2371,47 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       s.append(grid, shuffle, live);
       return s;
     };
-    // two half-width blocks in a row sit side by side; a lone half block, or a heading, plan or feedback block, takes the full width
+    // Ordinary blocks share one wide column. A row of two or three half/third-width blocks sits in a tinted band
+    // (like the school workshop's build phase); the reflection form is a full-width band of its own.
     const out: HTMLElement[] = [];
-    let cols: HTMLElement | null = null;
-    for (const b of blocks) {
+    let flow: HTMLElement[] = [];
+    const flushFlow = () => {
+      if (!flow.length) return;
+      const wrap = el("div", "wk-wrap wk-wrap--wide wk-custom__row");
+      wrap.append(...flow);
+      out.push(wrap);
+      flow = [];
+    };
+    let row: HTMLElement[] = [];
+    let rowCols = 3; // 3 only while every block in the row is third-width; any half-width block makes it two across
+    const flushRow = () => {
+      if (row.length >= 2) {
+        flushFlow();
+        const bandBox = el("div", "wk-build");
+        const inner = el("div", "wk-wrap wk-wrap--wide wk-build__inner");
+        const cols = el("div", "wk-blkcols");
+        cols.style.setProperty("--cols", String(Math.min(row.length, rowCols)));
+        cols.append(...row);
+        inner.append(cols);
+        bandBox.append(inner);
+        out.push(bandBox);
+      } else if (row.length === 1) flow.push(row[0]);
+      row = [];
+      rowCols = 3;
+    };
+    for (const b of shown) {
       const node = build(b);
-      const half = b.width === "half" && b.type !== "heading" && b.type !== "plan" && b.type !== "feedback";
-      if (half) {
-        if (!cols) { cols = el("div", "wk-blkcols"); out.push(cols); }
-        cols.append(node);
-      } else { cols = null; out.push(node); }
+      if (b.facilitatorOnly) {
+        node.classList.add("wk-fonly");
+        node.prepend(el("p", "wk-fonly__tag", "Only you can see this (facilitator link)"));
+      }
+      if (b.type === "feedback") { flushRow(); flushFlow(); out.push(node); continue; }
+      const narrow = (b.width === "half" || b.width === "third") && b.type !== "heading" && b.type !== "plan";
+      if (narrow) { row.push(node); if (b.width === "half") rowCols = 2; }
+      else { flushRow(); flow.push(node); }
     }
+    flushRow();
+    flushFlow();
     return out;
   }
   function applyType(type: WorkshopTypeInfo, w: Workshop) {
@@ -2168,7 +2430,17 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     }
     deckCfg.anchors = cfg.anchors || {};
     deckCfg.clockFromSlide = cfg.clockFromSlide || 1;
-    deckCfg.qr = [];
+    // QR codes the team placed on slides (the box is square on screen, so its height follows the slide's 16:9 shape)
+    // Each also gets a typed line ("Or go to ... and type CODE") under it, or above it when it sits near the bottom, like the school deck's.
+    deckCfg.qr = (cfg.slideQrs || []).map((q) => {
+      const h = (q.size * 16) / 9;
+      const small = q.size < 0.14;
+      const lineW = Math.min(0.4, Math.max(q.size + 0.12, 0.26));
+      const lineX = Math.min(1 - lineW, Math.max(0, q.x + q.size / 2 - lineW / 2));
+      const lineY = q.y + h + 0.015 + 0.08 <= 0.99 ? q.y + h + 0.015 : Math.max(0, q.y - 0.095);
+      return { slide: q.slide, kind: q.kind as QrKind, box: { x: q.x, y: q.y, w: q.size, h }, small, ...(small ? {} : { line: { x: lineX, y: lineY, w: lineW, h: 0.08 } }) };
+    });
+    buildQrBoxes();
     idx = 0; running = false; finished = false; slide = 1;
     remaining = phases[0].minutes * 60000;
 
@@ -2197,7 +2469,13 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     box.replaceChildren(...renderBlocks(type));
     box.hidden = false;
     document.title = `${cfg.title || type.name} | Unstitch`;
+    // teacher feedback can be switched off for a type: no tab, no form
+    if (cfg.teacherFeedback === false) {
+      $("#tab-teacher").hidden = true;
+      $("#panel-teacher").hidden = true;
+    }
     if (cfg.teacherForm) useCustomTeacherForm(cfg.teacherForm);
+    if (cfg.participantForm) useCustomParticipantForm(cfg.participantForm);
     void w;
     render();
   }

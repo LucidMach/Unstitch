@@ -191,6 +191,7 @@ describe('Contact API Handler (/api/contact)', () => {
           tracks: ['Value & Identity: Textile Animation', 'STEAM: Tactile STEAM & Geometry'],
           hearAbout: 'Social media',
           accessibilityNeeds: 'One student uses a wheelchair.',
+          classroomKit: ['Interested in the Classroom Kit (in development)'],
         },
       },
     };
@@ -207,8 +208,34 @@ describe('Contact API Handler (/api/contact)', () => {
     expect(sent.text).toContain('Theme / track: Value & Identity: Textile Animation, STEAM: Tactile STEAM & Geometry');
     expect(sent.text).toContain('Heard about Unstitch via: Social media');
     expect(sent.text).toContain('Accessibility needs: One student uses a wheelchair.');
+    expect(sent.text).toContain('Classroom Kit: Interested in the Classroom Kit (in development)');
     expect(sent.html).toContain('STEAM: Tactile STEAM &amp; Geometry');
     expect(sent.html).not.toContain('<b>Teacher</b>');
+    delete process.env.RESEND_API_KEY;
+  });
+
+  it('accepts the Classroom Kit subject and names the school in the email', async () => {
+    const req = {
+      method: 'POST',
+      headers: { 'x-real-ip': '192.168.1.78' },
+      body: {
+        name: 'Alex Teacher',
+        email: 'alex@school.vic.edu.au',
+        subject: 'classroom-kit-interest',
+        message: "We'd like to register our school's interest in the Classroom Kit.",
+        details: { schoolName: 'Test College', tileNetwork: ['Would like to join the school tile network'] },
+      },
+    };
+    const res = createMockRes();
+
+    process.env.RESEND_API_KEY = 'test-resend-key';
+    await contactHandler(req, res);
+    expect(res.statusCode).toBe(200);
+
+    const sent = mockSend.mock.calls[mockSend.mock.calls.length - 1][0];
+    expect(sent.text).toContain('School tile network: Would like to join the school tile network');
+    expect(sent.subject).toBe('New enquiry — Classroom Kit Interest — Test College');
+    expect(sent.text).toContain('Organisation / school: Test College');
     delete process.env.RESEND_API_KEY;
   });
 });
