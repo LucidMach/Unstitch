@@ -983,6 +983,7 @@ model Workshop {
   type         WorkshopType? @relation(fields: [typeId], references: [id], onDelete: SetNull)
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
+  photos       WorkshopPhoto[]
   feedback     WorkshopFeedback[]
   teacherFeedback     WorkshopTeacherFeedback[]
   schoolFeedback      WorkshopSchoolFeedback[]
@@ -1004,6 +1005,7 @@ model WorkshopType {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
   workshops Workshop[]
   slides    WorkshopTypeSlide[]
+  images    WorkshopTypeImage[]
 
   @@map("workshop_types")
 }
@@ -1021,6 +1023,40 @@ model WorkshopTypeSlide {
 
   @@unique([typeId, n])
   @@map("workshop_type_slides")
+}
+
+// A picture uploaded for an Image block on a workshop type's participant page (compressed to WebP in the browser).
+// Served publicly at /api/workshop?typeImg=<id>; the block keeps the id in its config.
+model WorkshopTypeImage {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  typeId      String   @map("type_id") @db.Uuid
+  type        WorkshopType @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  image       Bytes
+  contentType String   @default("image/webp") @map("content_type") @db.VarChar(40)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([typeId])
+  @@map("workshop_type_images")
+}
+
+// A photo a participant shared from the page's Gallery block. It stays private (admin only) until the team
+// approves it; then it shows in the page's gallery. `contact` and `displayName` are optional and only ever
+// shown to admins (the display name also appears under an approved photo when the participant gave one).
+model WorkshopPhoto {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workshopId   String   @map("workshop_id") @db.Uuid
+  workshop     Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  submissionId String   @unique @map("submission_id") @db.VarChar(64)
+  image        Bytes
+  contentType  String   @default("image/webp") @map("content_type") @db.VarChar(40)
+  caption      String?  @db.VarChar(200)
+  displayName  String?  @map("display_name") @db.VarChar(80)
+  contact      String?  @db.VarChar(200)
+  approved     Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([workshopId, approved])
+  @@map("workshop_photos")
 }
 
 // ---------------------------------------------------------------------------
@@ -1054,6 +1090,9 @@ model WorkshopFeedback {
   // Earlier version of the form (one smiley rating and one word). New rows leave these empty.
   rating       Int?
   oneWord      String?  @map("one_word") @db.VarChar(40)
+  // A workshop type with its own participant questions stores the answers here (question key -> answer)
+  // instead of in the fixed columns above.
+  answers      Json?
   hidden       Boolean  @default(false)
   createdAt    DateTime @default(now()) @map("created_at")
 

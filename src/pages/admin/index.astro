@@ -764,11 +764,11 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
             <span id="wt-total" class="admin-muted"></span>
           </div>
           <h4 style="margin: 18px 0 6px;">Slides and speaker notes</h4>
-          <div id="wt-slides-off" class="admin-muted" hidden>Save the workshop type first, then you can upload its slide deck here.</div>
+          <div id="wt-slides-off" hidden><p class="admin-muted" style="margin: 0 0 8px;">A workshop type has to be saved once before its slides can be added.</p><button type="button" id="wt-slides-save" class="btn-ghost btn-ghost--small">Save this type, then add slides</button></div>
           <div id="wt-slides-on" hidden>
-            <p class="admin-muted" style="margin: 0 0 8px;">Export your deck as images (PNG, JPG or WebP; in PowerPoint, Keynote or Google Slides use Export or Download as images) and choose them all at once: they are added in file-name order and shrunk to a fast-loading size. Facilitators see them on the hub, with the notes you write here.</p>
+            <p class="admin-muted" style="margin: 0 0 8px;">Choose a <strong>PDF</strong> of your deck (in PowerPoint, Keynote or Google Slides use Export or Download as PDF) and every page becomes a slide. You can also choose slide images (PNG, JPG or WebP) all at once: they are added in file-name order. Everything is shrunk to a fast-loading size. Facilitators see them on the hub, with the notes you write here.</p>
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-              <input id="wt-slide-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+              <input id="wt-slide-files" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" multiple hidden />
               <input id="wt-slide-replace" type="file" accept="image/png,image/jpeg,image/webp" hidden />
               <button type="button" id="wt-slide-add" class="btn-ghost btn-ghost--small">+ Add slides</button>
               <span id="wt-slide-msg" class="admin-muted" role="status"></span>
@@ -785,6 +785,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <p class="admin-muted" style="margin: 0 0 8px;">What students (and the Participants tab) see, built from blocks that stack top to bottom. With no blocks the page is the heading and the plan.</p>
           <div id="wt-blocks" style="display: grid; gap: 10px;"></div>
           <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap;">
+            <input id="wt-block-img-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
             <select id="wt-block-type" aria-label="Block type">
               <option value="heading">Heading and intro</option>
               <option value="plan">Plan (from the timer phases)</option>
@@ -792,8 +793,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
               <option value="cards">Prompt cards (Shuffle)</option>
               <option value="links">Links</option>
               <option value="text">Free text</option>
-              <option value="image">Image (from a web address)</option>
+              <option value="image">Image (upload or web address)</option>
               <option value="promo">Promo (heading, button, QR code)</option>
+              <option value="gallery">Photo gallery (participants upload)</option>
               <option value="feedback">Participant feedback form</option>
             </select>
             <button type="button" id="wt-block-add" class="btn-ghost btn-ghost--small">+ Add block</button>
@@ -812,6 +814,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
             </div>
             <div id="wt-tf-qs" style="display: grid; gap: 10px; margin-top: 10px;"></div>
             <div style="margin-top: 8px;"><button type="button" id="wt-tf-add" class="btn-ghost btn-ghost--small">+ Add question</button> <span class="admin-muted">Up to 20. Press Save workshop type to keep your changes. Teachers see it on the hub's Teacher feedback tab and on their QR link.</span></div>
+          </div>
+          <h4 style="margin: 18px 0 6px;">Participant feedback form</h4>
+          <label style="display: flex; gap: 8px; align-items: center; font-weight: 500;"><input id="wt-pf-on" type="checkbox" style="width: auto;" /> Use this type's own participant questions <span class="admin-muted">(off = the standard five statements about the tile workshop)</span></label>
+          <div id="wt-pf" hidden style="margin-top: 8px;">
+            <div class="admin-grid">
+              <label>Form heading <span class="admin-muted">(blank = "How was today?")</span><input id="wt-pf-title" type="text" maxlength="120" /></label>
+              <label>Short introduction <span class="admin-muted">(optional)</span><input id="wt-pf-intro" type="text" maxlength="600" /></label>
+            </div>
+            <div id="wt-pf-qs" style="display: grid; gap: 10px; margin-top: 10px;"></div>
+            <div style="margin-top: 8px;"><button type="button" id="wt-pf-add" class="btn-ghost btn-ghost--small">+ Add question</button> <span class="admin-muted">Up to 20. Anonymous. Participants see this form where you put a "Participant feedback form" block on the page above; answers show under the booking's feedback and in its CSV.</span></div>
           </div>
           <div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap;">
             <button type="button" id="wt-save" class="btn-primary btn-primary--small">Save workshop type</button>
@@ -878,7 +890,11 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           </div>
           <p class="admin-muted" id="wk-feedback-status" style="margin: 8px 0;">Loading…</p>
 
-          <h4 style="margin: 14px 0 6px; font-size: 0.9rem;">Students</h4>
+          <h4 style="margin: 14px 0 6px; font-size: 0.9rem;">Photos shared by participants</h4>
+          <p class="admin-muted" style="margin: 0 0 6px;">From the page's photo gallery block. A photo stays private until you approve it; approved photos show on the participants page. Names and contact details are only shown here.</p>
+          <div id="wk-photos" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px;"></div>
+
+          <h4 style="margin: 20px 0 6px; font-size: 0.9rem;">Students</h4>
           <div id="wk-feedback-summary"></div>
           <div id="wk-feedback-list" style="margin-top: 12px;"></div>
 
@@ -2958,7 +2974,11 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     scoreDiscover: number | null; scoreTeam: number | null;
     whatWeMade: string | null; interesting: string | null; wouldChange: string | null; teamName: string | null;
     rating: number | null; oneWord: string | null; hidden: boolean; createdAt: string;
+    answers?: Record<string, string | string[] | number> | null;
   };
+  type AdminPhoto = { id: string; caption: string | null; displayName: string | null; contact: string | null; approved: boolean; createdAt: string };
+  let photosCache: AdminPhoto[] = [];
+  let participantFormCache: AdminTeacherForm | null = null; // the booking's own participant questions, when its type has them
   type AdminSchoolFeedback = { id: string; answers: Record<string, string | string[]>; hidden: boolean; createdAt: string };
   type AdminTeacherFeedback = {
     id: string; engagement: string; observed: string[]; appropriate: string; valuable: string | null;
@@ -3058,6 +3078,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       showWorkshopLink(w.code);
       wkEl<HTMLInputElement>("wk-flink").value = w.facilitatorKey ? facilitatorLink(w.facilitatorKey) : "Save the workshop to create the facilitator link.";
       loadWorkshopFeedback(w.id);
+      loadWorkshopPhotos(w.id);
     }
     wkEl("workshop-detail").hidden = false;
     wkEl("workshop-detail").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3090,11 +3111,12 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
         status.textContent = `Couldn't load feedback. ${reason || "Run pnpm db:generate then pnpm db:push if you haven't since the update."}`;
         return;
       }
-      const data = (await res.json()) as { feedback: AdminFeedback[]; teacherFeedback?: AdminTeacherFeedback[]; facilitatorFeedback?: AdminFacilitatorFeedback[]; schoolFeedback?: AdminSchoolFeedback[]; teacherForm?: AdminTeacherForm | null };
+      const data = (await res.json()) as { feedback: AdminFeedback[]; teacherFeedback?: AdminTeacherFeedback[]; facilitatorFeedback?: AdminFacilitatorFeedback[]; schoolFeedback?: AdminSchoolFeedback[]; teacherForm?: AdminTeacherForm | null; participantForm?: AdminTeacherForm | null };
       feedbackCache = data.feedback;
       schoolCache = data.schoolFeedback || [];
       teacherCache = data.teacherFeedback || [];
       teacherFormCache = data.teacherForm || null;
+      participantFormCache = data.participantForm || null;
       facilitatorCache = data.facilitatorFeedback || [];
       renderWorkshopFeedback();
     } catch {
@@ -3102,12 +3124,70 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     }
   }
 
+  // ----- photos shared from the gallery block
+  async function loadWorkshopPhotos(workshopId: string) {
+    const host = wkEl("wk-photos");
+    host.innerHTML = `<p class="admin-muted">Loading…</p>`;
+    try {
+      const res = await api(`/api/admin/workshops?photos=${encodeURIComponent(workshopId)}`);
+      const data = (await res.json().catch(() => ({}))) as { photos?: AdminPhoto[]; error?: string };
+      if (!res.ok || !data.photos) { host.innerHTML = `<p class="admin-muted">${esc(data.error || "Couldn't load photos. Run pnpm db:generate then pnpm db:push if you haven't since the update.")}</p>`; return; }
+      photosCache = data.photos;
+      renderPhotos();
+    } catch { host.innerHTML = `<p class="admin-muted">Couldn't load photos.</p>`; }
+  }
+  function renderPhotos() {
+    const host = wkEl("wk-photos");
+    if (!photosCache.length) { host.innerHTML = `<p class="admin-muted" style="grid-column: 1 / -1; margin: 0;">No photos yet. They appear here when participants share them from the gallery.</p>`; return; }
+    const sorted = [...photosCache].sort((a, b) => Number(a.approved) - Number(b.approved));
+    host.innerHTML = sorted.map((p) => `<div style="border: 1px solid #e8e5df; border-radius: 10px; padding: 8px; display: grid; gap: 6px; align-content: start; ${p.approved ? "" : "background: #fffaf0;"}">
+        <a href="/api/admin/workshops?photo=${encodeURIComponent(p.id)}" target="_blank" rel="noopener"><img src="/api/admin/workshops?photo=${encodeURIComponent(p.id)}" alt="${esc(p.caption || "Participant photo")}" loading="lazy" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block;" /></a>
+        <div><strong class="${p.approved ? "" : "admin-muted"}">${p.approved ? "Approved, shown on the page" : "Waiting for approval"}</strong></div>
+        ${p.caption ? `<div>${esc(p.caption)}</div>` : ""}
+        ${p.displayName ? `<div class="admin-muted">Name: ${esc(p.displayName)}</div>` : ""}
+        ${p.contact ? `<div class="admin-muted" style="overflow-wrap: anywhere;">Contact: ${esc(p.contact)}</div>` : ""}
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn-ghost btn-ghost--small" data-photo-approve="${esc(p.id)}" data-approved="${p.approved ? "0" : "1"}">${p.approved ? "Hide" : "Approve"}</button>
+          <a class="btn-ghost btn-ghost--small" href="/api/admin/workshops?photo=${encodeURIComponent(p.id)}" download="unstitch-photo-${esc(p.id.slice(0, 8))}">Download</a>
+          <button type="button" class="btn-ghost btn-ghost--small" data-photo-delete="${esc(p.id)}">Delete</button>
+        </div></div>`).join("");
+  }
+  wkEl("wk-photos").addEventListener("click", async (e) => {
+    const t = e.target as HTMLElement;
+    const ap = t.closest<HTMLElement>("[data-photo-approve]");
+    const del = t.closest<HTMLElement>("[data-photo-delete]");
+    if (ap) {
+      const res = await api("/api/admin/workshops", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoId: ap.dataset.photoApprove, approved: ap.dataset.approved === "1" }) });
+      if (res.ok) { const p = photosCache.find((x) => x.id === ap.dataset.photoApprove); if (p) p.approved = ap.dataset.approved === "1"; renderPhotos(); }
+    } else if (del) {
+      if (!window.confirm("Delete this photo? This can't be undone.")) return;
+      const res = await api(`/api/admin/workshops?photoId=${encodeURIComponent(del.dataset.photoDelete as string)}`, { method: "DELETE" });
+      if (res.ok) { photosCache = photosCache.filter((x) => x.id !== del.dataset.photoDelete); renderPhotos(); }
+    }
+  });
+
   const studentScores = (f: AdminFeedback): (number | null)[] => [f.scoreReuse, f.scoreConnect, f.scoreSpatial, f.scoreDiscover, f.scoreTeam];
   const mean = (xs: (number | null)[]): string => {
     const v = xs.filter((x): x is number => typeof x === "number");
     return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "-";
   };
   const countBy = (xs: string[]) => xs.reduce<Record<string, number>>((m, x) => { m[x] = (m[x] || 0) + 1; return m; }, {});
+  const fmtAnswer = (v: string | string[] | number | undefined) => (Array.isArray(v) ? v.join("; ") : v === undefined ? "" : String(v));
+  /** A line per question: the average for a scale, the counts for a choice, and how many wrote something for a text question. */
+  function answersSummaryHtml(form: AdminTeacherForm, rows: Record<string, string | string[] | number>[]): string {
+    return form.questions.map((q, i) => {
+      const vals = rows.map((r) => r[q.key]).filter((v) => v !== undefined);
+      if (q.kind === "text") return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> ${vals.length} written answer${vals.length === 1 ? "" : "s"} below</p>`;
+      if (q.kind === "scale") {
+        const nums = vals.map(Number);
+        const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : "–";
+        const c = countBy(nums.map(String));
+        return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> average <strong>${avg}</strong> of 5 (${[1, 2, 3, 4, 5].map((n) => `${n}: ${c[String(n)] || 0}`).join(" · ")})</p>`;
+      }
+      const c = countBy(vals.flatMap((v) => (Array.isArray(v) ? v : [String(v)])));
+      return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> ${q.choices.map((ch) => `${esc(ch)}: <strong>${c[ch] || 0}</strong>`).join(" · ")}</p>`;
+    }).join("");
+  }
   const hideBtn = (id: string, hidden: boolean, kind: string) =>
     `<button type="button" class="btn-ghost btn-ghost--small" data-feedback-toggle="${esc(id)}" data-feedback-kind="${kind}">${hidden ? "Show" : "Hide"}</button>`;
 
@@ -3121,7 +3201,17 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     status.textContent = `${shown.length} student response${shown.length === 1 ? "" : "s"} shown (${all.length - shown.length} hidden) · ${teacherCache.length} teacher · ${schoolCache.length} school staff · ${facilitatorCache.length} facilitator. Scores are 1 (Not at all) to 5 (Yes, confidently).`;
 
     // ----- students
-    if (!all.length) {
+    if (participantFormCache && all.some((f) => f.answers)) {
+      // The type's own participant questions: a summary per question, then each person's answers.
+      const form = participantFormCache;
+      const withAnswers = all.filter((f) => f.answers);
+      wkEl("wk-feedback-summary").innerHTML = answersSummaryHtml(form, shown.filter((f) => f.answers).map((f) => f.answers as Record<string, string | string[] | number>));
+      wkEl("wk-feedback-list").innerHTML = withAnswers.map((f) => `
+        <div style="display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 8px 0; border-top: 1px solid #e8e5df; ${f.hidden ? "opacity: 0.5;" : ""}">
+          <div>${form.questions.filter((q) => f.answers![q.key] !== undefined).map((q) => `<span class="admin-muted">${esc(q.label)}</span> ${esc(fmtAnswer(f.answers![q.key]))}`).join("<br>")}</div>
+          ${hideBtn(f.id, f.hidden, "student")}
+        </div>`).join("");
+    } else if (!all.length) {
       wkEl("wk-feedback-summary").innerHTML = `<p class="admin-muted">No student feedback yet. It appears here as students submit it.</p>`;
       wkEl("wk-feedback-list").innerHTML = "";
     } else {
@@ -3302,6 +3392,15 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   }
 
   function exportFeedbackCsv() {
+    if (participantFormCache) {
+      const form = participantFormCache;
+      downloadCsv(
+        "participant-feedback",
+        [...form.questions.map((q, i) => `${i + 1}. ${q.label}`), "Hidden", "Submitted"],
+        feedbackCache.filter((f) => f.answers).map((f) => [...form.questions.map((q) => fmtAnswer(f.answers?.[q.key])), f.hidden ? "yes" : "no", f.createdAt]),
+      );
+      return;
+    }
     downloadCsv(
       "student-feedback",
       [...studentStatements.map((s) => s.text), "Team name", "What we made", "Interesting or surprising", "Difficult / would change", "Old rating", "Old one word", "Hidden", "Submitted"],
@@ -3436,7 +3535,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   type AdminPhase = { title: string; short?: string; minutes: number };
   type AdminType = {
     id: string; name: string; bookings: number; slides: number; slideInfo: { n: number; notes: string; v: number }[];
-    config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: any[]; cardDecks: any[]; teacherForm?: AdminTeacherForm };
+    config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: any[]; cardDecks: any[]; participantForm?: AdminTeacherForm; teacherForm?: AdminTeacherForm };
   };
   type AdminTeacherQuestion = { key: string; label: string; kind: "single" | "multi" | "text" | "scale"; hint?: string; choices: string[]; low?: string; high?: string; required: boolean };
   type AdminTeacherForm = { title?: string; intro?: string; questions: AdminTeacherQuestion[] };
@@ -3445,10 +3544,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   let editingTypeConfig: AdminType["config"] | null = null;
   let phasesDraft: AdminPhase[] = [];
   let slidesDraft: { n: number; notes: string; v: number }[] = [];
-  let tfDraft: AdminTeacherQuestion[] = [];
   // ----- page blocks and card decks (drafts keep list fields as the text being typed)
-  type BlockType = "heading" | "plan" | "constraints" | "cards" | "links" | "text" | "image" | "promo" | "feedback";
-  type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[]; width: string; buttonLabel: string; showQr: boolean; qrNote: string; color: string };
+  type BlockType = "heading" | "plan" | "constraints" | "cards" | "links" | "text" | "image" | "promo" | "feedback" | "gallery";
+  type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[]; width: string; buttonLabel: string; showQr: boolean; qrNote: string; color: string; style: string; imageId: string; headline: string; note: string; buttonUrl: string; askContact: boolean };
   type CardDraft = { text: string; subtitle: string; color: string }; // color "" = the deck's colour
   type DeckDraft = { id: string; name: string; cards: CardDraft[]; color: string };
   let blocksDraft: BlockDraft[] = [];
@@ -3559,7 +3657,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   }
 
   /** Shrinks an image to at most 1600px wide and re-encodes it as WebP (or JPEG where the browser cannot), under the server's size limit. */
-  async function compressSlide(file: File): Promise<string> {
+  async function compressSlide(file: Blob | HTMLCanvasElement): Promise<string> {
     const bmp = await createImageBitmap(file);
     let width = Math.min(1600, bmp.width);
     for (let attempt = 0; attempt < 6; attempt++) {
@@ -3602,10 +3700,55 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     }
   }
 
+  // PDF decks: pdf.js is loaded from the CDN on first use (like the QR code library). Its worker has to be same-origin,
+  // so the script is fetched and handed over as a blob URL. Each page is drawn onto a canvas and shrunk like any other slide image.
+  const PDFJS_BASE = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+  let pdfJsPromise: Promise<any> | null = null;
+  function loadPdfJs() {
+    if (!pdfJsPromise) {
+      pdfJsPromise = (async () => {
+        const mod = await import(/* @vite-ignore */ PDFJS_BASE + "pdf.min.mjs");
+        const code = await (await fetch(PDFJS_BASE + "pdf.worker.min.mjs")).text();
+        mod.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+        return mod;
+      })().catch((e) => { pdfJsPromise = null; throw e; });
+    }
+    return pdfJsPromise;
+  }
+  const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+
   async function uploadSlides(files: File[], replaceN?: number) {
     const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     let done = 0;
     for (const file of sorted) {
+      if (isPdf(file)) {
+        if (replaceN) { slideMsg("Replace needs a single image. To add a PDF use Add slides."); return; }
+        let pdf: any;
+        try {
+          const lib = await loadPdfJs();
+          pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+        } catch { slideMsg(`"${file.name}" couldn't be opened. Check your connection, or export the pages as images instead.`); return; }
+        if (slidesDraft.length + done + pdf.numPages > 200) { slideMsg(`"${file.name}" has ${pdf.numPages} pages, which would go over the limit of 200 slides.`); return; }
+        for (let p = 1; p <= pdf.numPages; p++) {
+          slideMsg(`Adding page ${p} of ${pdf.numPages} from "${file.name}"…`);
+          let image: string;
+          try {
+            const page = await pdf.getPage(p);
+            const base = page.getViewport({ scale: 1 });
+            const viewport = page.getViewport({ scale: 1600 / base.width });
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
+            const ctx = canvas.getContext("2d");
+            if (!ctx) throw new Error("no canvas");
+            ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            image = await compressSlide(canvas);
+          } catch { slideMsg(`Page ${p} of "${file.name}" couldn't be turned into a slide.`); return; }
+          if (!(await slideRequest({ kind: "slide", image }))) return;
+          done += 1;
+        }
+        continue;
+      }
       slideMsg(`${replaceN ? "Replacing" : "Uploading"} ${done + 1} of ${sorted.length}…`);
       let image: string;
       try { image = await compressSlide(file); } catch { slideMsg(`"${file.name}" couldn't be read as an image.`); return; }
@@ -3624,15 +3767,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
 
   // ----- the participant page
   const newId = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-  const BLOCK_NAMES: Record<BlockType, string> = { heading: "Heading and intro", plan: "Plan", constraints: "Constraints list", cards: "Prompt cards (Shuffle)", links: "Links", text: "Free text", image: "Image", promo: "Promo", feedback: "Participant feedback" };
+  const BLOCK_NAMES: Record<BlockType, string> = { heading: "Heading and intro", plan: "Plan", constraints: "Constraints list", cards: "Prompt cards (Shuffle)", links: "Links", text: "Free text", image: "Image", promo: "Promo", feedback: "Participant feedback", gallery: "Photo gallery" };
   // heading, plan and feedback blocks always take the full width; every other block can be set to half (two in a row make two columns)
   const CAN_BE_HALF = (t: BlockType) => t !== "heading" && t !== "plan" && t !== "feedback";
-  const blankBlock = (type: BlockType): BlockDraft => ({ id: newId("b"), type, title: "", intro: "", text: "", url: "", alt: "", caption: "", deckIds: [], width: "full", buttonLabel: "", showQr: false, qrNote: "", color: "" });
+  const blankBlock = (type: BlockType): BlockDraft => ({ id: newId("b"), type, title: "", intro: "", text: "", url: "", alt: "", caption: "", deckIds: [], width: "full", buttonLabel: "", showQr: false, qrNote: "", color: "", style: "body", imageId: "", headline: "", note: "", buttonUrl: "", askContact: false });
 
   function blockDraftFromConfig(b: any): BlockDraft {
     const d = blankBlock(b.type);
     d.id = b.id; d.title = b.title ?? ""; d.intro = b.intro ?? ""; d.url = b.url ?? ""; d.alt = b.alt ?? ""; d.caption = b.caption ?? ""; d.deckIds = [...(b.deckIds ?? [])];
     d.width = b.width === "half" ? "half" : "full"; d.buttonLabel = b.buttonLabel ?? ""; d.showQr = !!b.showQr; d.qrNote = b.qrNote ?? ""; d.color = b.color ?? "";
+    d.style = b.style ?? "body"; d.imageId = b.imageId ?? ""; d.headline = b.headline ?? ""; d.note = b.note ?? ""; d.buttonUrl = b.buttonUrl ?? ""; d.askContact = !!b.askContact;
     if (b.type === "promo") d.text = b.body ?? "";
     if (b.type === "constraints") d.text = (b.items as string[]).join("\n");
     if (b.type === "links") d.text = (b.items as { label: string; url: string }[]).map((x) => `${x.label} | ${x.url}`).join("\n");
@@ -3644,6 +3788,22 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   function renderPageEditor(which: "all" | "blocks" = "all") {
     const field = (i: number, f: string, label: string, value: string, ph = "", max = 200) => `<input type="text" data-bk-f="${f}" data-i="${i}" value="${esc(value)}" maxlength="${max}" placeholder="${esc(ph || label)}" aria-label="${esc(label)}" />`;
     const area = (i: number, f: string, label: string, value: string, ph: string, rows = 3) => `<textarea data-bk-f="${f}" data-i="${i}" rows="${rows}" placeholder="${esc(ph)}" aria-label="${esc(label)}">${esc(value)}</textarea>`;
+    const TEXT_STYLE_OPTIONS: [string, string][] = [["body", "Style: normal text"], ["promo", "Style: promo headline (big and bold)"], ["caption", "Style: caption (medium, muted)"], ["small", "Style: small print"]];
+    const imageBlockHtml = (b: BlockDraft, i: number) => {
+      const thumb = b.imageId
+        ? `<img src="/api/workshop?typeImg=${encodeURIComponent(b.imageId)}" alt="" style="max-width: 160px; max-height: 110px; border-radius: 8px; border: 1px solid #e8e5df;" />`
+        : b.url ? `<img src="${esc(b.url)}" alt="" referrerpolicy="no-referrer" style="max-width: 160px; max-height: 110px; border-radius: 8px; border: 1px solid #e8e5df;" />` : "";
+      return `<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">${thumb}
+          <button type="button" class="btn-ghost btn-ghost--small" data-bk-upload="${i}" ${editingTypeId ? "" : "disabled"}>${b.imageId ? "Replace uploaded image" : "Upload an image"}</button>
+          ${b.imageId ? `<button type="button" class="btn-ghost btn-ghost--small" data-bk-clear-image="${i}">Remove upload</button>` : ""}
+          <span class="admin-muted" data-bk-msg="${i}" role="status">${editingTypeId ? "PNG, JPG or WebP, shrunk to a fast size." : "Save the workshop type once to upload, or paste an address below."}</span></div>`
+        + field(i, "url", "Image address", b.url, "…or paste an https:// address of the image", 500)
+        + field(i, "alt", "Description", b.alt, "Describe the image (required)", 200)
+        + field(i, "headline", "Headline", b.headline, "Headline (optional), big and bold, e.g. Bundle and save", 100)
+        + field(i, "caption", "Caption", b.caption, "Caption (optional), the medium line under it", 200)
+        + field(i, "note", "Small print", b.note, "Small print (optional), e.g. Offer ends 31 March", 300)
+        + `<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 6px;">${field(i, "buttonLabel", "Button label", b.buttonLabel, "Button label (optional)", 60)}${field(i, "buttonUrl", "Button link", b.buttonUrl, "https://… where the button goes", 500)}</div>`;
+    };
     const blocksHtml = () => blocksDraft.length
       ? blocksDraft.map((b, i) => {
           let body = "";
@@ -3653,14 +3813,20 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           else if (b.type === "cards") body = field(i, "title", "Title", b.title, 'Title (blank = "Prompt cards")', 80) + field(i, "intro", "Intro", b.intro, "Short intro (optional)", 300)
             + (decksDraft.length ? `<div style="display: flex; gap: 12px; flex-wrap: wrap;">${decksDraft.map((d) => `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-deck="${esc(d.id)}" data-i="${i}" ${b.deckIds.includes(d.id) ? "checked" : ""} style="width: auto;" /> ${esc(d.name.trim() || "Untitled deck")}</label>`).join("")}</div>` : `<p class="admin-muted" style="margin: 0;">Add a card deck below first, then tick it here.</p>`);
           else if (b.type === "links") body = field(i, "title", "Title", b.title, 'Title (blank = "Links")', 80) + area(i, "text", "Links", b.text, "One per line: Label | https://example.com", 3);
-          else if (b.type === "text") body = field(i, "title", "Title", b.title, "Title (optional)", 80) + area(i, "text", "Text", b.text, "Text (leave a blank line between paragraphs)", 4);
+          else if (b.type === "text") body = field(i, "title", "Title", b.title, "Title (optional)", 80)
+            + `<select data-bk-f="style" data-i="${i}" aria-label="Text style">${TEXT_STYLE_OPTIONS.map(([v, l]) => `<option value="${v}" ${(b.style || "body") === v ? "selected" : ""}>${l}</option>`).join("")}</select>`
+            + area(i, "text", "Text", b.text, "Text (leave a blank line between paragraphs)", 4);
+          else if (b.type === "gallery") body = field(i, "title", "Title", b.title, 'Title (blank = "Share a photo")', 80) + field(i, "intro", "Intro", b.intro, "Short intro (optional), e.g. Add a photo of what you made", 300)
+            + `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-check="askContact" data-i="${i}" ${b.askContact ? "checked" : ""} style="width: auto;" /> Ask for a name and contact details (only you see the contact details)</label>`
+            + field(i, "note", "Small print", b.note, "Small print (optional), e.g. Photos of what you made, not of people", 300)
+            + `<p class="admin-muted" style="margin: 0;">Photos wait for you to approve them under the booking's Photos list (Admin &gt; Workshops &gt; open a booking). Approved photos appear here on the page.</p>`;
           else if (b.type === "promo") body = field(i, "title", "Heading", b.title, "Heading (required), e.g. Keep this QR", 80) + area(i, "text", "Text", b.text, "A line or two (optional)", 2)
             + field(i, "url", "Link", b.url, "https://… link for the button and the QR code (optional)", 500) + field(i, "buttonLabel", "Button label", b.buttonLabel, "Button label (optional), e.g. See the kit", 60)
             + `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-check="showQr" data-i="${i}" ${b.showQr ? "checked" : ""} style="width: auto;" /> Show a QR code of the link</label>`
             + field(i, "qrNote", "QR caption", b.qrNote, "Caption under the QR code (optional), e.g. Scan to keep this", 100)
             + `<select data-bk-f="color" data-i="${i}" aria-label="Promo colour"><option value="" ${b.color ? "" : "selected"}>Colour: charcoal</option>${DECK_COLORS.filter((k) => k.key !== "charcoal").map((k) => `<option value="${k.key}" ${b.color === k.key ? "selected" : ""}>${k.label}</option>`).join("")}</select>`;
           else if (b.type === "feedback") body = `<p class="admin-muted" style="margin: 0;">Shows the anonymous "How was today?" form for participants. Without this block, a custom workshop page has no participant feedback.</p>` + field(i, "title", "Title", b.title, 'Title (blank = "How was today?")', 80) + field(i, "intro", "Intro", b.intro, "Short intro (blank = the standard line)", 300);
-          else body = field(i, "url", "Image address", b.url, "https://… address of the image", 500) + field(i, "alt", "Description", b.alt, "Describe the image (required)", 200) + field(i, "caption", "Caption", b.caption, "Caption (optional)", 200);
+          else body = imageBlockHtml(b, i);
           return `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;"><strong>${i + 1}. ${BLOCK_NAMES[b.type]}</strong>
               <span style="white-space: nowrap;"><button type="button" class="btn-ghost btn-ghost--small" data-bk-move="-1" data-i="${i}" aria-label="Move block up" ${i === 0 ? "disabled" : ""}>&uarr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-bk-move="1" data-i="${i}" aria-label="Move block down" ${i === blocksDraft.length - 1 ? "disabled" : ""}>&darr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-bk-remove="${i}" aria-label="Remove block">&times;</button></span></div>
@@ -3720,7 +3886,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
         }
         if (!items.length) return `${n} needs at least one link.`;
         blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), items });
-      } else if (b.type === "text") { if (!b.text.trim()) return `${n} needs some text.`; blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), body: b.text.trim() }); }
+      } else if (b.type === "text") { if (!b.text.trim()) return `${n} needs some text.`; blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), ...(b.style && b.style !== "body" ? { style: b.style } : {}), body: b.text.trim() }); }
+      else if (b.type === "gallery") blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), ...(b.intro.trim() ? { intro: b.intro.trim() } : {}), ...(b.askContact ? { askContact: true } : {}), ...(b.note.trim() ? { note: b.note.trim() } : {}) });
       else if (b.type === "promo") {
         if (!title) return `${n} needs a heading.`;
         const url = b.url.trim();
@@ -3728,7 +3895,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
         blocks.push({ id: b.id, type: b.type, title, ...(b.text.trim() ? { body: b.text.trim() } : {}), ...(url ? { url } : {}), ...(b.buttonLabel.trim() ? { buttonLabel: b.buttonLabel.trim() } : {}), ...(b.showQr ? { showQr: true } : {}), ...(b.qrNote.trim() ? { qrNote: b.qrNote.trim() } : {}), ...(b.color ? { color: b.color } : {}) });
       }
       else if (b.type === "feedback") blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), ...(b.intro.trim() ? { intro: b.intro.trim() } : {}) });
-      else { if (!b.url.trim() || !b.alt.trim()) return `${n} needs an image address and a description.`; blocks.push({ id: b.id, type: b.type, url: b.url.trim(), alt: b.alt.trim(), ...(b.caption.trim() ? { caption: b.caption.trim() } : {}) }); }
+      else {
+        if ((!b.url.trim() && !b.imageId) || !b.alt.trim()) return `${n} needs an uploaded image or an image address, and a description.`;
+        if (b.buttonLabel.trim() && !b.buttonUrl.trim()) return `${n}: add the link that the button goes to.`;
+        blocks.push({
+          id: b.id, type: b.type,
+          ...(b.imageId ? { imageId: b.imageId } : {}), ...(b.url.trim() ? { url: b.url.trim() } : {}), alt: b.alt.trim(),
+          ...(b.headline.trim() ? { headline: b.headline.trim() } : {}), ...(b.caption.trim() ? { caption: b.caption.trim() } : {}), ...(b.note.trim() ? { note: b.note.trim() } : {}),
+          ...(b.buttonLabel.trim() ? { buttonLabel: b.buttonLabel.trim(), buttonUrl: b.buttonUrl.trim() } : {}),
+        });
+      }
       if (b.width === "half" && CAN_BE_HALF(b.type)) (blocks[blocks.length - 1] as { width?: string }).width = "half";
     }
     return { blocks, cardDecks };
@@ -3737,54 +3913,110 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   // ----- the type's own teacher feedback form
   const newQuestionKey = () => `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
   const KIND_LABELS: Record<AdminTeacherQuestion["kind"], string> = { single: "Pick one", multi: "Pick several", text: "Written answer", scale: "Scale, 1 to 5" };
+  const STARTER_PARTICIPANT = (): AdminTeacherQuestion[] => [
+    { key: newQuestionKey(), label: "How much did you enjoy today?", kind: "scale", low: "Not at all", high: "Loved it", choices: [], required: false },
+    { key: newQuestionKey(), label: "What did you make?", kind: "text", choices: [], required: false },
+    { key: newQuestionKey(), label: "What was the most interesting or surprising thing you discovered?", kind: "text", choices: [], required: false },
+    { key: newQuestionKey(), label: "What was difficult, and what would you change?", kind: "text", choices: [], required: false },
+  ];
   const STARTER_QUESTIONS = (): AdminTeacherQuestion[] => [
     { key: newQuestionKey(), label: "How engaged were participants throughout the workshop?", kind: "scale", low: "Not engaged", high: "Very engaged", choices: [], required: false },
     { key: newQuestionKey(), label: "What did you find most valuable?", kind: "text", choices: [], required: false },
     { key: newQuestionKey(), label: "What could be improved?", kind: "text", choices: [], required: false },
   ];
 
-  function renderTeacherEditor() {
-    wkEl("wt-tf").hidden = !wkEl<HTMLInputElement>("wt-tf-on").checked;
-    wkEl("wt-tf-qs").innerHTML = tfDraft.map((q, i) => `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
-        <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 150px auto; gap: 6px; align-items: center;">
-          <strong class="admin-muted">${i + 1}</strong>
-          <input type="text" data-tf-f="label" data-i="${i}" value="${esc(q.label)}" maxlength="300" placeholder="Question wording" aria-label="Question ${i + 1} wording" />
-          <select data-tf-f="kind" data-i="${i}" aria-label="Question ${i + 1} type">${(Object.keys(KIND_LABELS) as AdminTeacherQuestion["kind"][]).map((k) => `<option value="${k}" ${q.kind === k ? "selected" : ""}>${KIND_LABELS[k]}</option>`).join("")}</select>
-          <span style="white-space: nowrap;"><button type="button" class="btn-ghost btn-ghost--small" data-tf-move="-1" data-i="${i}" aria-label="Move question up" ${i === 0 ? "disabled" : ""}>&uarr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-tf-move="1" data-i="${i}" aria-label="Move question down" ${i === tfDraft.length - 1 ? "disabled" : ""}>&darr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-tf-remove="${i}" aria-label="Remove question">&times;</button></span>
-        </div>
-        ${q.kind === "single" || q.kind === "multi" ? `<textarea data-tf-f="choices" data-i="${i}" rows="3" placeholder="One answer per line (at least two)" aria-label="Question ${i + 1} answers">${esc(q.choices.join("\n"))}</textarea>` : ""}
-        ${q.kind === "scale" ? `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;"><input type="text" data-tf-f="low" data-i="${i}" value="${esc(q.low || "")}" maxlength="40" placeholder="Label for 1 (optional)" aria-label="Question ${i + 1} label for 1" /><input type="text" data-tf-f="high" data-i="${i}" value="${esc(q.high || "")}" maxlength="40" placeholder="Label for 5 (optional)" aria-label="Question ${i + 1} label for 5" /></div>` : ""}
-        <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center;">
-          <input type="text" data-tf-f="hint" data-i="${i}" value="${esc(q.hint || "")}" maxlength="200" placeholder="Small hint under the question (optional)" aria-label="Question ${i + 1} hint" />
-          <label style="display: flex; gap: 6px; align-items: center; font-weight: 500; white-space: nowrap;"><input type="checkbox" data-tf-f="required" data-i="${i}" ${q.required ? "checked" : ""} style="width: auto;" /> Required</label>
-        </div>
-      </div>`).join("");
-  }
-
-  /** The form to save, or an error message to show. Returns null when the type uses the standard questions. */
-  function buildTeacherForm(): AdminTeacherForm | string | null {
-    if (!wkEl<HTMLInputElement>("wt-tf-on").checked) return null;
-    if (!tfDraft.length) return "Add at least one teacher question, or turn the custom form off.";
-    for (let i = 0; i < tfDraft.length; i++) {
-      const q = tfDraft[i];
-      if (!q.label.trim()) return `Teacher question ${i + 1} needs its wording.`;
-      if ((q.kind === "single" || q.kind === "multi") && q.choices.map((c) => c.trim()).filter(Boolean).length < 2) return `Teacher question ${i + 1} needs at least two answers (one per line).`;
+  /** An editor for a form's questions (pick one, pick several, written answer, scale 1 to 5). One is used for the teacher form ("wt-tf")
+   *  and one for the participant form ("wt-pf"); each has its own on/off box, heading, intro and question list in the page. */
+  function makeFormEditor(p: "wt-tf" | "wt-pf", who: "teacher" | "participant", starter: () => AdminTeacherQuestion[]) {
+    let draft: AdminTeacherQuestion[] = [];
+    const on = () => wkEl<HTMLInputElement>(`${p}-on`);
+    function render() {
+      wkEl(p).hidden = !on().checked;
+      wkEl(`${p}-qs`).innerHTML = draft.map((q, i) => `<div style="padding: 10px; border: 1px solid #e8e5df; border-radius: 10px; display: grid; gap: 6px;">
+          <div style="display: grid; grid-template-columns: 24px minmax(0, 1fr) 150px auto; gap: 6px; align-items: center;">
+            <strong class="admin-muted">${i + 1}</strong>
+            <input type="text" data-tf-f="label" data-i="${i}" value="${esc(q.label)}" maxlength="300" placeholder="Question wording" aria-label="Question ${i + 1} wording" />
+            <select data-tf-f="kind" data-i="${i}" aria-label="Question ${i + 1} type">${(Object.keys(KIND_LABELS) as AdminTeacherQuestion["kind"][]).map((k) => `<option value="${k}" ${q.kind === k ? "selected" : ""}>${KIND_LABELS[k]}</option>`).join("")}</select>
+            <span style="white-space: nowrap;"><button type="button" class="btn-ghost btn-ghost--small" data-tf-move="-1" data-i="${i}" aria-label="Move question up" ${i === 0 ? "disabled" : ""}>&uarr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-tf-move="1" data-i="${i}" aria-label="Move question down" ${i === draft.length - 1 ? "disabled" : ""}>&darr;</button> <button type="button" class="btn-ghost btn-ghost--small" data-tf-remove="${i}" aria-label="Remove question">&times;</button></span>
+          </div>
+          ${q.kind === "single" || q.kind === "multi" ? `<textarea data-tf-f="choices" data-i="${i}" rows="3" placeholder="One answer per line (at least two)" aria-label="Question ${i + 1} answers">${esc(q.choices.join("\n"))}</textarea>` : ""}
+          ${q.kind === "scale" ? `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;"><input type="text" data-tf-f="low" data-i="${i}" value="${esc(q.low || "")}" maxlength="40" placeholder="Label for 1 (optional)" aria-label="Question ${i + 1} label for 1" /><input type="text" data-tf-f="high" data-i="${i}" value="${esc(q.high || "")}" maxlength="40" placeholder="Label for 5 (optional)" aria-label="Question ${i + 1} label for 5" /></div>` : ""}
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center;">
+            <input type="text" data-tf-f="hint" data-i="${i}" value="${esc(q.hint || "")}" maxlength="200" placeholder="Small hint under the question (optional)" aria-label="Question ${i + 1} hint" />
+            <label style="display: flex; gap: 6px; align-items: center; font-weight: 500; white-space: nowrap;"><input type="checkbox" data-tf-f="required" data-i="${i}" ${q.required ? "checked" : ""} style="width: auto;" /> Required</label>
+          </div>
+        </div>`).join("");
     }
-    return {
-      ...(wkEl<HTMLInputElement>("wt-tf-title").value.trim() ? { title: wkEl<HTMLInputElement>("wt-tf-title").value.trim() } : {}),
-      ...(wkEl<HTMLInputElement>("wt-tf-intro").value.trim() ? { intro: wkEl<HTMLInputElement>("wt-tf-intro").value.trim() } : {}),
-      questions: tfDraft.map((q) => ({
-        key: q.key,
-        label: q.label.trim(),
-        kind: q.kind,
-        ...(q.hint?.trim() ? { hint: q.hint.trim() } : {}),
-        choices: q.kind === "single" || q.kind === "multi" ? q.choices.map((c) => c.trim()).filter(Boolean) : [],
-        ...(q.kind === "scale" && q.low?.trim() ? { low: q.low.trim() } : {}),
-        ...(q.kind === "scale" && q.high?.trim() ? { high: q.high.trim() } : {}),
-        required: q.required,
-      })),
-    };
+
+    /** The form to save, or an error message to show. Returns null when the type uses the standard questions. */
+    function build(): AdminTeacherForm | string | null {
+      if (!on().checked) return null;
+      if (!draft.length) return `Add at least one ${who} question, or turn the custom form off.`;
+      for (let i = 0; i < draft.length; i++) {
+        const q = draft[i];
+        if (!q.label.trim()) return `${who[0].toUpperCase() + who.slice(1)} question ${i + 1} needs its wording.`;
+        if ((q.kind === "single" || q.kind === "multi") && q.choices.map((c) => c.trim()).filter(Boolean).length < 2) return `${who[0].toUpperCase() + who.slice(1)} question ${i + 1} needs at least two answers (one per line).`;
+      }
+      return {
+        ...(wkEl<HTMLInputElement>(`${p}-title`).value.trim() ? { title: wkEl<HTMLInputElement>(`${p}-title`).value.trim() } : {}),
+        ...(wkEl<HTMLInputElement>(`${p}-intro`).value.trim() ? { intro: wkEl<HTMLInputElement>(`${p}-intro`).value.trim() } : {}),
+        questions: draft.map((q) => ({
+          key: q.key,
+          label: q.label.trim(),
+          kind: q.kind,
+          ...(q.hint?.trim() ? { hint: q.hint.trim() } : {}),
+          choices: q.kind === "single" || q.kind === "multi" ? q.choices.map((c) => c.trim()).filter(Boolean) : [],
+          ...(q.kind === "scale" && q.low?.trim() ? { low: q.low.trim() } : {}),
+          ...(q.kind === "scale" && q.high?.trim() ? { high: q.high.trim() } : {}),
+          required: q.required,
+        })),
+      };
+    }
+
+    function load(form?: AdminTeacherForm) {
+      on().checked = !!form;
+      wkEl<HTMLInputElement>(`${p}-title`).value = form?.title ?? "";
+      wkEl<HTMLInputElement>(`${p}-intro`).value = form?.intro ?? "";
+      draft = (form?.questions ?? []).map((q) => ({ ...q, choices: [...q.choices] }));
+      render();
+    }
+
+    on().addEventListener("change", () => {
+      if (on().checked && !draft.length) draft = starter();
+      render();
+    });
+    wkEl(`${p}-add`).addEventListener("click", () => {
+      if (draft.length >= 20) { wkEl("wt-status").hidden = false; wkEl("wt-status").textContent = `A ${who} form can have up to 20 questions.`; return; }
+      draft.push({ key: newQuestionKey(), label: "", kind: "single", choices: [], required: false });
+      render();
+      wkEl(`${p}-qs`).querySelector<HTMLInputElement>(`[data-tf-f="label"][data-i="${draft.length - 1}"]`)?.focus();
+    });
+    wkEl(`${p}-qs`).addEventListener("input", (e) => {
+      const el = e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+      const f = el.dataset.tfF;
+      const q = draft[Number(el.dataset.i)];
+      if (!f || !q) return;
+      if (f === "choices") q.choices = el.value.split("\n");
+      else if (f === "required") q.required = (el as HTMLInputElement).checked;
+      else if (f === "kind") { q.kind = el.value as AdminTeacherQuestion["kind"]; render(); }
+      else (q as any)[f] = el.value;
+    });
+    wkEl(`${p}-qs`).addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      const mv = t.closest<HTMLElement>("[data-tf-move]");
+      const rm = t.closest<HTMLElement>("[data-tf-remove]");
+      if (mv) {
+        const i = Number(mv.dataset.i), j = i + Number(mv.dataset.tfMove);
+        if (draft[j]) { [draft[i], draft[j]] = [draft[j], draft[i]]; render(); }
+      } else if (rm) {
+        draft.splice(Number(rm.dataset.tfRemove), 1);
+        render();
+      }
+    });
+    return { render, build, load };
   }
+  const teacherEditor = makeFormEditor("wt-tf", "teacher", () => STARTER_QUESTIONS());
+  const participantEditor = makeFormEditor("wt-pf", "participant", () => STARTER_PARTICIPANT());
 
   function openTypeDetail(t: AdminType | null) {
     editingTypeId = t ? t.id : null;
@@ -3802,12 +4034,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     blocksDraft = (t?.config.blocks ?? []).map(blockDraftFromConfig);
     decksDraft = (t?.config.cardDecks ?? []).map((d: any) => ({ id: d.id, name: d.name, cards: (d.cards as (string | { text: string; color?: string })[]).map((c) => (typeof c === "string" ? { text: c, subtitle: "", color: "" } : { text: c.text, subtitle: (c as any).subtitle ?? "", color: c.color ?? "" })), color: d.color ?? "charcoal" }));
     renderPageEditor();
-    const tform = t?.config.teacherForm;
-    wkEl<HTMLInputElement>("wt-tf-on").checked = !!tform;
-    wkEl<HTMLInputElement>("wt-tf-title").value = tform?.title ?? "";
-    wkEl<HTMLInputElement>("wt-tf-intro").value = tform?.intro ?? "";
-    tfDraft = (tform?.questions ?? []).map((q) => ({ ...q, choices: [...q.choices] }));
-    renderTeacherEditor();
+    teacherEditor.load(t?.config.teacherForm);
+    participantEditor.load(t?.config.participantForm);
     renderPhases();
     renderSlides();
     wkEl("wt-detail").hidden = false;
@@ -3819,8 +4047,10 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     status.hidden = false;
     const anchors = parseAnchors(wkEl<HTMLTextAreaElement>("wt-anchors").value);
     if (typeof anchors === "string") { status.textContent = anchors; return false; }
-    const tform = buildTeacherForm();
+    const tform = teacherEditor.build();
     if (typeof tform === "string") { status.textContent = tform; return false; }
+    const pform = participantEditor.build();
+    if (typeof pform === "string") { status.textContent = pform; return false; }
     const page = buildPage();
     if (typeof page === "string") { status.textContent = page; return false; }
     status.textContent = "Saving…";
@@ -3833,6 +4063,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       clockFromSlide: Number(wkEl<HTMLInputElement>("wt-clock").value) || 1,
       anchors,
       teacherForm: tform ?? undefined,
+      participantForm: pform ?? undefined,
     };
     try {
       const res = await api("/api/admin/workshop-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editingTypeId || undefined, name: wkEl<HTMLInputElement>("wt-name").value, config }) });
@@ -3871,6 +4102,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl("wt-phases").querySelector<HTMLInputElement>(`[data-wt-f="title"][data-i="${phasesDraft.length - 1}"]`)?.focus();
   });
   wkEl("wt-slide-add").addEventListener("click", () => wkEl<HTMLInputElement>("wt-slide-files").click());
+  wkEl("wt-slides-save").addEventListener("click", () => { void saveType(); });
   wkEl<HTMLInputElement>("wt-slide-files").addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;
     const files = Array.from(input.files || []);
@@ -3938,6 +4170,29 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     blocksDraft.push(blankBlock(wkEl<HTMLSelectElement>("wt-block-type").value as BlockType));
     renderPageEditor();
   });
+  // An image block can use a picture uploaded here (shrunk to WebP in the browser first) instead of a web address.
+  let uploadingBlock = -1;
+  wkEl<HTMLInputElement>("wt-block-img-file").addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    const i = uploadingBlock;
+    const b = blocksDraft[i];
+    if (!file || !b || !editingTypeId) return;
+    const msg = () => wkEl("wt-blocks").querySelector<HTMLElement>(`[data-bk-msg="${i}"]`);
+    const say = (t: string) => { const m = msg(); if (m) m.textContent = t; };
+    say("Uploading…");
+    let image: string;
+    try { image = await compressSlide(file); } catch { say("That file couldn't be read as an image."); return; }
+    try {
+      const res = await api("/api/admin/workshop-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "block-image", typeId: editingTypeId, image }) });
+      const data = (await res.json().catch(() => ({}))) as { imageId?: string; error?: string };
+      if (!res.ok || !data.imageId) { say(data.error || "Couldn't upload that image."); return; }
+      b.imageId = data.imageId;
+      renderPageEditor("blocks");
+      const m = msg(); if (m) m.textContent = "Uploaded. Save the workshop type to keep it.";
+    } catch { say("Couldn't reach the server. Try again."); }
+  });
   wkEl("wt-deck-add").addEventListener("click", () => {
     if (decksDraft.length >= 12) { wkEl("wt-status").hidden = false; wkEl("wt-status").textContent = "A workshop type can have up to 12 card decks."; return; }
     decksDraft.push({ id: newId("d"), name: "", cards: [{ text: "", subtitle: "", color: "" }], color: DECK_COLORS[decksDraft.length % DECK_COLORS.length].key });
@@ -3958,6 +4213,10 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     const t = e.target as HTMLElement;
     const mv = t.closest<HTMLElement>("[data-bk-move]");
     const rm = t.closest<HTMLElement>("[data-bk-remove]");
+    const up = t.closest<HTMLElement>("[data-bk-upload]");
+    const clr = t.closest<HTMLElement>("[data-bk-clear-image]");
+    if (up) { uploadingBlock = Number(up.dataset.bkUpload); wkEl<HTMLInputElement>("wt-block-img-file").click(); return; }
+    if (clr) { const b = blocksDraft[Number(clr.dataset.bkClearImage)]; if (b) { b.imageId = ""; renderPageEditor("blocks"); } return; }
     if (mv) {
       const i = Number(mv.dataset.i), j = i + Number(mv.dataset.bkMove);
       if (blocksDraft[j]) { [blocksDraft[i], blocksDraft[j]] = [blocksDraft[j], blocksDraft[i]]; renderPageEditor(); }
@@ -4029,38 +4288,6 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     blocksDraft.forEach((b) => { b.deckIds = b.deckIds.filter((id) => id !== gone.id); });
     renderPageEditor();
   });
-  wkEl("wt-tf-on").addEventListener("change", () => {
-    if (wkEl<HTMLInputElement>("wt-tf-on").checked && !tfDraft.length) tfDraft = STARTER_QUESTIONS();
-    renderTeacherEditor();
-  });
-  wkEl("wt-tf-add").addEventListener("click", () => {
-    if (tfDraft.length >= 20) { wkEl("wt-status").hidden = false; wkEl("wt-status").textContent = "A teacher form can have up to 20 questions."; return; }
-    tfDraft.push({ key: newQuestionKey(), label: "", kind: "single", choices: [], required: false });
-    renderTeacherEditor();
-    wkEl("wt-tf-qs").querySelector<HTMLInputElement>(`[data-tf-f="label"][data-i="${tfDraft.length - 1}"]`)?.focus();
-  });
-  wkEl("wt-tf-qs").addEventListener("input", (e) => {
-    const el = e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-    const f = el.dataset.tfF;
-    const q = tfDraft[Number(el.dataset.i)];
-    if (!f || !q) return;
-    if (f === "choices") q.choices = el.value.split("\n");
-    else if (f === "required") q.required = (el as HTMLInputElement).checked;
-    else if (f === "kind") { q.kind = el.value as AdminTeacherQuestion["kind"]; renderTeacherEditor(); }
-    else (q as any)[f] = el.value;
-  });
-  wkEl("wt-tf-qs").addEventListener("click", (e) => {
-    const t = e.target as HTMLElement;
-    const mv = t.closest<HTMLElement>("[data-tf-move]");
-    const rm = t.closest<HTMLElement>("[data-tf-remove]");
-    if (mv) {
-      const i = Number(mv.dataset.i), j = i + Number(mv.dataset.tfMove);
-      if (tfDraft[j]) { [tfDraft[i], tfDraft[j]] = [tfDraft[j], tfDraft[i]]; renderTeacherEditor(); }
-    } else if (rm) {
-      tfDraft.splice(Number(rm.dataset.tfRemove), 1);
-      renderTeacherEditor();
-    }
-  });
   wkEl("wt-phases").addEventListener("change", () => renderSlides());
   wkEl("wt-anchors").addEventListener("change", () => renderSlides());
   wkEl("wt-list").addEventListener("click", (e) => {
@@ -4106,7 +4333,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     try { await navigator.clipboard.writeText(link); wkEl("wk-fcopy").textContent = "Copied"; setTimeout(() => (wkEl("wk-fcopy").textContent = "Copy facilitator link"), 1500); } catch { wkEl<HTMLInputElement>("wk-flink").select(); }
   });
   wkEl("wk-fopen").addEventListener("click", () => { const l = wkEl<HTMLInputElement>("wk-flink").value; if (l.startsWith("http")) window.open(l, "_blank", "noopener"); });
-  wkEl("wk-feedback-refresh").addEventListener("click", () => { if (editingWorkshopId) loadWorkshopFeedback(editingWorkshopId); });
+  wkEl("wk-feedback-refresh").addEventListener("click", () => { if (editingWorkshopId) { loadWorkshopFeedback(editingWorkshopId); loadWorkshopPhotos(editingWorkshopId); } });
   wkEl("wk-feedback-csv").addEventListener("click", exportFeedbackCsv);
   wkEl("wk-teacher-csv").addEventListener("click", exportTeacherCsv);
   wkEl("wk-school-csv").addEventListener("click", exportSchoolCsv);

@@ -59,6 +59,9 @@ const shortId = z.string().trim().regex(/^[a-z][a-z0-9_]{0,23}$/, 'Bad block id'
 const opt = (max: number) => z.string().trim().max(max).optional();
 /** Every block: an id, and how wide it sits (two half-width blocks in a row make two columns). */
 const common = { id: shortId, width: z.enum(['full', 'half']).optional() };
+/** How a text block looks: normal body text, a big promo headline, a caption, or small print. */
+export const TEXT_STYLES = ['body', 'promo', 'caption', 'small'] as const;
+const TextStyle = z.enum(TEXT_STYLES);
 const httpsUrl = z
   .string()
   .trim()
@@ -74,8 +77,22 @@ export const BlockSchema = z.discriminatedUnion('type', [
     ...common, type: z.literal('links'), title: opt(80),
     items: z.array(z.object({ label: z.string().trim().min(1, 'Every link needs a label').max(80), url: httpsUrl })).min(1, 'Add at least one link').max(12),
   }),
-  z.object({ ...common, type: z.literal('text'), title: opt(80), body: z.string().trim().min(1, 'A text block needs some text').max(3000) }),
-  z.object({ ...common, type: z.literal('image'), url: httpsUrl, alt: z.string().trim().min(1, 'Describe the image for people who cannot see it').max(200), caption: opt(200) }),
+  z.object({ ...common, type: z.literal('text'), title: opt(80), style: TextStyle.optional(), body: z.string().trim().min(1, 'A text block needs some text').max(3000) }),
+  z.object({
+    ...common, type: z.literal('image'),
+    /** A web address, or an image uploaded in Admin (imageId). One of the two is needed. */
+    url: httpsUrl.optional(),
+    imageId: z.string().uuid().optional(),
+    alt: z.string().trim().min(1, 'Describe the image for people who cannot see it').max(200),
+    /** Three levels of text around the picture: a big headline, a caption, then small print. */
+    headline: opt(100),
+    caption: opt(200),
+    note: opt(300),
+    /** An optional button under the picture, e.g. "Open the playground". */
+    buttonLabel: opt(60),
+    buttonUrl: httpsUrl.optional(),
+  }),
+  z.object({ ...common, type: z.literal('gallery'), title: opt(80), intro: opt(300), askContact: z.boolean().optional(), note: opt(300) }),
   z.object({ ...common, type: z.literal('feedback'), title: opt(80), intro: opt(300) }),
   z.object({
     ...common, type: z.literal('promo'),
@@ -117,6 +134,8 @@ export const TypeConfigSchema = z.object({
   cardDecks: z.array(CardDeckSchema).max(MAX_DECKS).default([]),
   /** The teacher feedback form for this type. Absent = the standard school workshop questions. */
   teacherForm: TeacherFormSchema.optional(),
+  /** The participant feedback form for this type (same kinds of questions as the teacher form). Absent = the standard statements. */
+  participantForm: TeacherFormSchema.optional(),
 }).superRefine((cfg, ctx) => {
   for (const [slide, phase] of Object.entries(cfg.anchors)) {
     if (phase > cfg.phases.length) {
@@ -132,6 +151,10 @@ export const TypeConfigSchema = z.object({
   cfg.blocks.forEach((b, i) => {
     if (blockIds.has(b.id)) ctx.addIssue({ code: 'custom', path: ['blocks', i, 'id'], message: 'Two page blocks share an id' });
     blockIds.add(b.id);
+    if (b.type === 'image') {
+      if (!b.url && !b.imageId) ctx.addIssue({ code: 'custom', path: ['blocks', i, 'url'], message: 'An image block needs an uploaded image or an image address' });
+      if (b.buttonLabel && !b.buttonUrl) ctx.addIssue({ code: 'custom', path: ['blocks', i, 'buttonUrl'], message: 'An image button needs a link' });
+    }
     if (b.type === 'promo' && !b.url && (b.showQr || b.buttonLabel)) {
       ctx.addIssue({ code: 'custom', path: ['blocks', i, 'url'], message: 'A promo block with a button or QR code needs a link' });
     }

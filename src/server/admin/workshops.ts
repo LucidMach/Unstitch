@@ -105,9 +105,12 @@ const FEEDBACK_SELECT = {
   teamName: true,
   rating: true,
   oneWord: true,
+  answers: true,
   hidden: true,
   createdAt: true,
 } as const;
+
+const PHOTO_SELECT = { id: true, caption: true, displayName: true, contact: true, approved: true, createdAt: true } as const;
 
 const TEACHER_SELECT = {
   id: true,
@@ -125,6 +128,8 @@ const TEACHER_SELECT = {
 const SCHOOL_SELECT = { id: true, answers: true, hidden: true, createdAt: true } as const;
 
 const FACILITATOR_SELECT = { id: true, answers: true, createdAt: true } as const;
+
+const PhotoPatchSchema = z.object({ photoId: z.string().uuid(), approved: z.boolean() });
 
 const HideSchema = z.object({ feedbackId: z.string().uuid(), hidden: z.boolean(), kind: z.enum(['student', 'teacher', 'school']).optional() });
 
@@ -236,6 +241,18 @@ export default async function handler(req: any, res: any): Promise<any> {
 
   if (req.method === 'DELETE') {
     const { searchParams } = new URL(req.url, 'http://placeholder.local');
+    const photoToDelete = searchParams.get('photoId');
+    if (photoToDelete) {
+      if (!/^[0-9a-f-]{36}$/i.test(photoToDelete)) return sendJson(res, 400, { error: 'Bad photo id.' });
+      try {
+        const done = await prisma.workshopPhoto.deleteMany({ where: { id: photoToDelete } });
+        if (!done.count) return sendJson(res, 404, { error: 'Photo not found.' });
+        return sendJson(res, 200, { ok: true });
+      } catch (err) {
+        console.error('[admin/workshops] Photo delete failed:', err);
+        return sendJson(res, 500, { error: 'Failed to delete the photo.' });
+      }
+    }
     const id = searchParams.get('id');
     if (!id) return sendJson(res, 400, { error: 'Missing id.' });
     try {
@@ -250,7 +267,20 @@ export default async function handler(req: any, res: any): Promise<any> {
   }
 
   if (req.method === 'PATCH') {
-    const parsed = HideSchema.safeParse(parseRequestBody(req));
+    const patchBody = parseRequestBody(req);
+    if (patchBody && typeof patchBody === 'object' && 'photoId' in patchBody) {
+      const photo = PhotoPatchSchema.safeParse(patchBody);
+      if (!photo.success) return sendJson(res, 400, { error: formatZodError(photo.error).message });
+      try {
+        const done = await prisma.workshopPhoto.updateMany({ where: { id: photo.data.photoId }, data: { approved: photo.data.approved } });
+        if (!done.count) return sendJson(res, 404, { error: 'Photo not found.' });
+        return sendJson(res, 200, { ok: true });
+      } catch (err) {
+        console.error('[admin/workshops] Photo update failed:', err);
+        return sendJson(res, 500, { error: setupHint(err) || 'Failed to update the photo.' });
+      }
+    }
+    const parsed = HideSchema.safeParse(patchBody);
     if (!parsed.success) {
       const formatted = formatZodError(parsed.error);
       return sendJson(res, 400, { error: formatted.message });
@@ -279,6 +309,34 @@ export default async function handler(req: any, res: any): Promise<any> {
 
   const { searchParams: query } = new URL(req.url, 'http://placeholder.local');
   const feedbackFor = query.get('feedback');
+
+  // A photo's picture (pending ones too), for the Photos list in a booking.
+  if (query.get('photo')) {
+    const id = query.get('photo')!;
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return sendJson(res, 400, { error: 'Bad photo id.' });
+    try {
+      const row = await prisma.workshopPhoto.findUnique({ where: { id }, select: { image: true, contentType: true } });
+      if (!row) return sendJson(res, 404, { error: 'Photo not found.' });
+      res.statusCode = 200;
+      res.setHeader('Content-Type', row.contentType || 'image/webp');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, max-age=3600');
+      return res.end(Buffer.from(row.image));
+    } catch (err) {
+      console.error('[admin/workshops] Photo read failed:', err);
+      return sendJson(res, 500, { error: 'Failed to load the photo.' });
+    }
+  }
+  if (query.get('photos')) {
+    try {
+      const photos = await prisma.workshopPhoto.findMany({ where: { workshopId: query.get('photos')! }, orderBy: { createdAt: 'desc' }, take: 300, select: PHOTO_SELECT });
+      res.setHeader('Cache-Control', 'no-store');
+      return sendJson(res, 200, { photos });
+    } catch (err) {
+      console.error('[admin/workshops] Photos lookup failed:', err);
+      return sendJson(res, 500, { error: setupHint(err) || 'Failed to load the photos.' });
+    }
+  }
 
   try {
     if (feedbackFor) {
@@ -310,11 +368,14 @@ export default async function handler(req: any, res: any): Promise<any> {
       ]);
       // The booking's own teacher form, when its workshop type has one, so the read-out can label the answers.
       let teacherFormDef: unknown = null;
+      let participantFormDef: unknown = null;
       try {
         const w = await prisma.workshop.findUnique({ where: { id: feedbackFor }, select: { type: { select: { config: true } } } });
-        teacherFormDef = w?.type ? readTypeConfig(w.type.config).teacherForm ?? null : null;
+        const cfg = w?.type ? readTypeConfig(w.type.config) : null;
+        teacherFormDef = cfg?.teacherForm ?? null;
+        participantFormDef = cfg?.participantForm ?? null;
       } catch { /* the read-out falls back to the standard questions */ }
-      return sendJson(res, 200, { feedback, teacherFeedback, facilitatorFeedback, schoolFeedback, teacherForm: teacherFormDef });
+      return sendJson(res, 200, { feedback, teacherFeedback, facilitatorFeedback, schoolFeedback, teacherForm: teacherFormDef, participantForm: participantFormDef });
     }
 
     let workshops = await prisma.workshop.findMany({
