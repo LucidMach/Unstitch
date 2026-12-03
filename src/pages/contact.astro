@@ -616,6 +616,8 @@ import {
     const formEl = document.getElementById('contact-form');
     const nameInput = document.getElementById('cf-name') as HTMLInputElement | null;
     const phoneField = document.getElementById('cf-phone') as HTMLInputElement | null;
+    const emailInput = document.getElementById('cf-email') as HTMLInputElement | null;
+    const emailLabel = document.querySelector<HTMLLabelElement>('label[for="cf-email"]');
 
     const showFieldsFor = (value: string) => {
       extraBlocks.forEach((block) => {
@@ -626,6 +628,8 @@ import {
       const isSchool = value === 'school-workshop-enquiry';
       formEl?.classList.toggle('is-school', isSchool);
       if (nameInput) nameInput.placeholder = isSchool ? 'First name' : 'Full Name';
+      if (emailInput) emailInput.placeholder = isSchool ? 'School email' : 'Email';
+      if (emailLabel) emailLabel.textContent = isSchool ? 'School email' : 'Email';
       if (phoneField) phoneField.placeholder = isSchool ? 'Direct phone (optional)' : 'Phone number (optional)';
     };
 

@@ -663,7 +663,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   /* custom participant feedback questions (on the dark feedback band) */
   .wk-fbq { display: grid; gap: 8px; padding: 12px 0 10px; border-top: 1px solid rgba(250, 247, 242, 0.16); }
   .wk-fbq__label { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; }
-  .wk-fbq__hint { font-weight: 400; font-size: 0.85rem; color: #bdb4c2; }
+  .wk-fbq__hint { display: block; margin-top: 3px; font-weight: 400; font-size: 0.82rem; line-height: 1.4; color: #bdb4c2; }
   .wk-fbq__choices { display: flex; flex-wrap: wrap; gap: 8px; }
   .wk-fbq__choice { display: inline-flex; align-items: flex-start; gap: 10px; padding: 9px 16px; border: 1.5px solid #FAF7F2; border-radius: 20px; cursor: pointer; font-size: 0.95rem; line-height: 1.35; max-width: 100%; }
   .wk-fbq__choice input { margin-top: 2px; flex: none; }
@@ -702,6 +702,9 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
   @media (min-width: 900px) { .wk-build .wk-blkcols > .wk-blk > .wk-muted { min-height: 3em; } }
   .wk-build .wk-deal { margin-bottom: 14px; }
   .wk-build .wk-deal__tile { aspect-ratio: 5 / 6; min-height: 300px; }
+  /* the playground picture is the same size as the prompt card beside it (the screenshot is cropped to fit) */
+  .wk-build .wk-play__shot { aspect-ratio: 5 / 6; min-height: 300px; }
+  .wk-build .wk-play__shot img { height: 100%; object-fit: cover; object-position: 62% 50%; }
   .wk-build .wk-deal__go { display: block; margin: 0 auto; min-width: 200px; }
   .wk-blk .wk-play__cta .btn, .wk-gal__form .btn { min-width: 200px; }
   .wk-gal__form { max-width: none; margin: 0; border: 2px solid var(--ink); }
@@ -2044,11 +2047,11 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     const preview = el("img", "wk-gal__preview"); preview.alt = "Your photo"; preview.hidden = true;
     const caption = el("input"); caption.type = "text"; caption.maxLength = 200; caption.autocomplete = "off";
     form.append(field("Choose a photo", file), preview, field("Caption (optional)", caption));
-    let nameIn: HTMLInputElement | null = null, contactIn: HTMLInputElement | null = null;
+    // Contact details (email) are asked in the reflection form instead, so the photo form only offers a first name.
+    let nameIn: HTMLInputElement | null = null;
     if (b.askContact) {
       nameIn = el("input"); nameIn.type = "text"; nameIn.maxLength = 80; nameIn.autocomplete = "given-name";
-      contactIn = el("input"); contactIn.type = "text"; contactIn.maxLength = 200; contactIn.autocomplete = "off";
-      form.append(field("Your first name (optional, shown under your photo)", nameIn), field("Email or social handle (optional, only the Unstitch team sees this)", contactIn));
+      form.append(field("Your first name (optional, shown under your photo)", nameIn));
     }
     const consent = el("label", "wk-gal__consent");
     const tick = el("input"); tick.type = "checkbox";
@@ -2083,7 +2086,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
             kind: "photo", code: currentWorkshop.code, submissionId: photoSubmission, image: prepared, consent: true,
-            caption: caption.value.trim(), displayName: nameIn?.value.trim() || "", contact: contactIn?.value.trim() || "",
+            caption: caption.value.trim(), displayName: nameIn?.value.trim() || "", contact: "",
           }),
         });
         if (res.ok) {

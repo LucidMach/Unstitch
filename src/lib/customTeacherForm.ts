@@ -27,14 +27,17 @@ export function renderTeacherQuestions(host: HTMLElement, form: TeacherFormConfi
       const id = `${prefix}-${q.key}`;
       const label = node('p', c.label);
       label.id = `${id}-label`;
-      label.textContent = `${nums[i] ? `${nums[i]}. ` : ''}${q.label} `;
+      const labelText = `${nums[i] ? `${nums[i]}. ` : ''}${q.label} `;
+      label.textContent = labelText;
       if (q.section) wrap.append(node('h3', c.section ?? c.label, q.section));
       const hint = q.hint || (q.kind === 'multi' ? 'Select all that apply.' : '');
       if (hint) label.append(node('span', c.hint, hint));
       if (q.kind === 'text') {
         const l = node('label', c.label);
         l.htmlFor = id;
-        l.append(label.textContent);
+        // The hint is its own small span, not part of the label's bold text.
+        l.append(labelText);
+        if (hint) l.append(node('span', c.hint, hint));
         if (q.field) {
           const inp = node('input', c.input ?? c.textarea);
           inp.type = q.field === 'email' ? 'email' : 'text';
