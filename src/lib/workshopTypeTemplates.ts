@@ -14,24 +14,42 @@ export const TEACHERS_LEAVE_WITH = [
   "An understanding of UNSTITCH's wider applications: one modular system for geometry, spatial reasoning, prototyping and creative problem-solving.",
 ];
 
-const LEAVE_WITH_SHORT = [
-  'A reusable teaching framework',
-  'Classroom-ready design prompts',
-  'Practical material exploration techniques',
-  'A different approach to sustainability education',
-  "An understanding of UNSTITCH's wider applications",
-];
-
 /** The reflection form for the teachers' workshop. */
 export const TEACHERS_REFLECTION: TeacherFormConfig = {
-  title: 'Before you go',
-  intro: "A minute to reflect. Only add your email if you'd like to hear from us.",
+  title: 'Reflect on today',
+  intro: 'A few minutes before you go. Your answers help us improve the workshop. Contact details are optional.',
   questions: [
-    { key: 'leftwith', label: 'Which of these are you leaving with today?', kind: 'multi', hint: 'Select all that apply.', choices: LEAVE_WITH_SHORT, required: false },
-    { key: 'gallery', label: "Would you like to receive the gallery of today's photos?", kind: 'single', choices: ['Yes, please', 'No, thanks'], required: false },
-    { key: 'collab', label: 'Are you interested in collaborating with Unstitch?', kind: 'single', choices: ['Yes, please get in touch', 'Maybe, tell me more', 'Not right now'], required: false },
-    { key: 'email', label: 'Your email', kind: 'text', hint: 'Only if you said yes to either question above. Only the Unstitch team sees this.', choices: [], required: false },
-    { key: 'more', label: "Anything else you'd like to tell us?", kind: 'text', choices: [], required: false },
+    {
+      key: 'leftwith', kind: 'multi', required: false, hint: 'Select all that apply.',
+      label: 'Which of these are you leaving with today?',
+      choices: [
+        'A reusable teaching framework: A learning sequence that moves from identifying a design problem to material exploration, reflection, experimentation and application.',
+        'Classroom-ready design prompts: A collection of design challenges that can be adapted across fashion, product design, architecture, spatial design and other D&T disciplines.',
+        'Practical material exploration techniques: Ideas for teaching construction, joining methods, modularity and design for disassembly through hands-on experimentation.',
+        'A different approach to sustainability education: Ways to introduce circular design thinking through tangible activities rather than relying solely on theoretical explanations.',
+        "An understanding of UNSTITCH's wider applications: Opportunities to explore how a single modular system can be used to investigate geometry, spatial reasoning, prototyping and creative problem-solving.",
+      ],
+    },
+    { key: 'interesting', kind: 'text', required: false, choices: [], label: 'What was the most interesting or surprising thing you discovered?' },
+    { key: 'difficult', kind: 'text', required: false, choices: [], label: 'What was difficult, and what would you change?' },
+    { key: 'mono', kind: 'text', required: false, choices: [], label: "How might you introduce mono-material design and circularity through practical activities after today's workshop?" },
+    { key: 'constraints', kind: 'text', required: false, choices: [], label: 'What other materials or design constraints could you introduce into the classroom?' },
+    { key: 'adapt', kind: 'text', required: false, choices: [], label: 'How could this activity be adapted to your student cohort or different year levels?' },
+    {
+      key: 'name', kind: 'text', field: 'short', unnumbered: true, required: false, choices: [],
+      section: 'Share your contact details with us', label: 'Name',
+      hint: 'Only the Unstitch team sees this, and we only use it for what you tick below.',
+    },
+    { key: 'email', kind: 'text', field: 'email', unnumbered: true, required: false, choices: [], label: 'School email' },
+    {
+      key: 'optin', kind: 'multi', unnumbered: true, required: false, hint: 'Tick any that you would like.',
+      label: "I'd like to",
+      choices: [
+        'Receive the curated UnstitchxCREATE26 gallery',
+        'Have Unstitch reach out to arrange a workshop with my school',
+        "Join Unstitch's Learn mailing list and school network",
+      ],
+    },
   ],
 };
 

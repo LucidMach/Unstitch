@@ -5,6 +5,7 @@
 // small and flat: it is stored as one JSON value, so adding an option here needs no database change.
 
 import { z } from 'zod';
+import { questionNumbers } from './questionNumbers.js';
 import { DECK_COLOR_KEYS } from './deckColors.js';
 
 export const MAX_PHASES = 12;
@@ -26,16 +27,24 @@ export const TeacherQuestionSchema = z.object({
   /** Extra help under the wording (for example "Select all that apply"). */
   hint: z.string().trim().max(200).optional(),
   /** The answers to pick from (single and multi). Stored as written, so the read-out stays readable if the wording changes later. */
-  choices: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
+  choices: z.array(z.string().trim().min(1).max(220)).max(10).default([]),
   /** The two ends of a 1 to 5 scale (scale only). */
   low: z.string().trim().max(40).optional(),
   high: z.string().trim().max(40).optional(),
   required: z.boolean().default(false),
+  /** A heading drawn above this question, starting a new group (for example "Share your contact details with us"). */
+  section: z.string().trim().max(120).optional(),
+  /** Written answers only: a single short line (a name) or an email address, instead of a larger box. */
+  field: z.enum(['short', 'email']).optional(),
+  /** No number beside it: a detail rather than a question. The numbers of the others carry on. */
+  unnumbered: z.boolean().optional(),
 }).superRefine((q, ctx) => {
   if ((q.kind === 'single' || q.kind === 'multi') && q.choices.length < 2) {
     ctx.addIssue({ code: 'custom', path: ['choices'], message: `"${q.label || 'A question'}" needs at least two answers to choose from` });
   }
 });
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const TeacherFormSchema = z.object({
   title: z.string().trim().max(120).optional(),
@@ -97,7 +106,7 @@ export const BlockSchema = z.discriminatedUnion('type', [
   }),
   /** A list of short points: key learning points, discussion questions, takeaways. */
   z.object({ ...common, type: z.literal('list'), title: opt(80), intro: opt(400), numbered: z.boolean().optional(), items: z.array(z.string().trim().min(1).max(300)).min(1, 'Add at least one point to the list').max(30) }),
-  z.object({ ...common, type: z.literal('gallery'), title: opt(80), intro: opt(300), askContact: z.boolean().optional(), note: opt(300) }),
+  z.object({ ...common, type: z.literal('gallery'), title: opt(80), intro: opt(300), askContact: z.boolean().optional(), note: opt(300), /** Show a button to the separate gallery page. Off until the team is ready to share photos. */ showLink: z.boolean().optional() }),
   z.object({ ...common, type: z.literal('feedback'), title: opt(80), intro: opt(300) }),
   z.object({
     ...common, type: z.literal('promo'),
@@ -248,30 +257,33 @@ export function configAfterSlideSwap(cfg: TypeConfig, a: number, b: number): Typ
 export function checkTeacherAnswers(form: TeacherFormConfig, raw: unknown): { answers: Record<string, string | string[] | number> } | { error: string } {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const answers: Record<string, string | string[] | number> = {};
+  const nums = questionNumbers(form.questions);
   for (let i = 0; i < form.questions.length; i++) {
     const q = form.questions[i];
     const v = src[q.key];
-    const missing = () => ({ error: `Please answer question ${i + 1}.` });
+    const where = nums[i] ? `question ${nums[i]}` : `"${q.label}"`;
+    const missing = () => ({ error: nums[i] ? `Please answer question ${nums[i]}.` : `Please fill in "${q.label}".` });
     if (q.kind === 'text') {
       const t = typeof v === 'string' ? v.trim() : '';
-      if (t.length > 1500) return { error: `Question ${i + 1} is too long.` };
+      if (t.length > (q.field ? 200 : 1500)) return { error: `The answer to ${where} is too long.` };
+      if (t && q.field === 'email' && !EMAIL_RE.test(t)) return { error: `"${q.label}" doesn't look like an email address.` };
       if (t) answers[q.key] = t;
       else if (q.required) return missing();
     } else if (q.kind === 'single') {
       if (typeof v === 'string' && v) {
-        if (!q.choices.includes(v)) return { error: `Question ${i + 1} has an answer that is not on the list.` };
+        if (!q.choices.includes(v)) return { error: `The answer to ${where} is not on the list.` };
         answers[q.key] = v;
       } else if (q.required) return missing();
     } else if (q.kind === 'multi') {
       const list = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-      if (list.some((x) => !q.choices.includes(x))) return { error: `Question ${i + 1} has an answer that is not on the list.` };
+      if (list.some((x) => !q.choices.includes(x))) return { error: `The answer to ${where} is not on the list.` };
       const uniq = [...new Set(list)];
       if (uniq.length) answers[q.key] = uniq;
       else if (q.required) return missing();
     } else {
       const n = typeof v === 'number' ? v : typeof v === 'string' && v ? Number(v) : NaN;
       if (Number.isInteger(n) && n >= 1 && n <= 5) answers[q.key] = n;
-      else if (v !== undefined && v !== null && v !== '') return { error: `Question ${i + 1} should be a number from 1 to 5.` };
+      else if (v !== undefined && v !== null && v !== '') return { error: `The answer to ${where} should be a number from 1 to 5.` };
       else if (q.required) return missing();
     }
   }

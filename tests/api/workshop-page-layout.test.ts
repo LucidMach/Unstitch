@@ -7,9 +7,11 @@ import {
   TeacherFormSchema,
   configAfterSlideDelete,
   configAfterSlideSwap,
+  checkTeacherAnswers,
   readTypeConfig,
 } from '../../src/lib/workshopTypeConfig.js';
 import { teachersTemplateBlocks, TEACHERS_REFLECTION } from '../../src/lib/workshopTypeTemplates.js';
+import { questionNumbers } from '../../src/lib/questionNumbers.js';
 
 const base = { phases: [{ title: 'Make', minutes: 30 }] };
 
@@ -88,10 +90,41 @@ describe("the teachers' workshop template", () => {
     expect(blocks.some((b) => b.type === 'feedback')).toBe(true);
   });
 
-  it('reflection asks what they left with, gallery interest and collaboration', () => {
+  it('reflection asks what they left with, the reflective questions, contact details and the three opt-ins', () => {
     expect(TeacherFormSchema.safeParse(TEACHERS_REFLECTION).success).toBe(true);
     const keys = TEACHERS_REFLECTION.questions.map((q) => q.key);
-    expect(keys).toEqual(expect.arrayContaining(['leftwith', 'gallery', 'collab', 'email']));
+    expect(keys).toEqual(['leftwith', 'interesting', 'difficult', 'mono', 'constraints', 'adapt', 'name', 'email', 'optin']);
     expect(TEACHERS_REFLECTION.questions.find((q) => q.key === 'leftwith')?.choices).toHaveLength(5);
+    expect(TEACHERS_REFLECTION.questions.find((q) => q.key === 'optin')?.choices).toHaveLength(3);
+    const email = TEACHERS_REFLECTION.questions.find((q) => q.key === 'email');
+    expect(email).toMatchObject({ field: 'email', unnumbered: true });
+    expect(TEACHERS_REFLECTION.questions.find((q) => q.key === 'name')?.section).toMatch(/contact details/i);
+  });
+
+  it('the gallery link is off unless asked for', () => {
+    const gallery = teachersTemplateBlocks({ title: 'T', deckIds: [] }).find((b) => b.type === 'gallery');
+    expect(gallery && 'showLink' in gallery ? gallery.showLink : undefined).toBeUndefined();
+    expect(BlockSchema.safeParse({ id: 'g', type: 'gallery', showLink: true }).success).toBe(true);
+  });
+});
+
+describe('questions with a heading, a short box, an email box or no number', () => {
+  const form = TeacherFormSchema.parse(TEACHERS_REFLECTION);
+  it('numbers only the questions that have a number', () => {
+    expect(questionNumbers(form.questions)).toEqual([1, 2, 3, 4, 5, 6, null, null, null]);
+  });
+  it('takes the contact details and the ticked opt-ins, and checks the email address', () => {
+    const ok = checkTeacherAnswers(form, { name: ' Sam ', email: 'sam@school.edu.au', optin: ['Receive the curated UnstitchxCREATE26 gallery'] });
+    expect(ok).toEqual({ answers: { name: 'Sam', email: 'sam@school.edu.au', optin: ['Receive the curated UnstitchxCREATE26 gallery'] } });
+    const bad = checkTeacherAnswers(form, { email: 'not an email' });
+    expect('error' in bad && bad.error).toMatch(/email/i);
+    const off = checkTeacherAnswers(form, { optin: ['Something else'] });
+    expect('error' in off).toBe(true);
+    expect('error' in checkTeacherAnswers(form, { name: 'x'.repeat(201) })).toBe(true);
+  });
+  it('names a required detail by its label, since it has no number', () => {
+    const f = TeacherFormSchema.parse({ questions: [{ key: 'a', label: 'Name', kind: 'text', field: 'short', unnumbered: true, required: true }, { key: 'b', label: 'Why?', kind: 'text' }] });
+    const r = checkTeacherAnswers(f, { b: 'because' });
+    expect('error' in r && r.error).toBe('Please fill in "Name".');
   });
 });

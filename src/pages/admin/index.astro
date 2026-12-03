@@ -836,6 +836,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
             <div id="wt-pf-qs" style="display: grid; gap: 10px; margin-top: 10px;"></div>
             <div style="margin-top: 8px;"><button type="button" id="wt-pf-add" class="btn-ghost btn-ghost--small">+ Add question</button> <span class="admin-muted">Up to 20. No names are collected, but anything typed in (such as an email) shows to the team. Participants see this form where you put a "Participant feedback form" block on the page above; answers show under the booking's feedback and in its CSV.</span></div>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px;">
+              <button type="button" id="wt-pf-template" class="btn-ghost btn-ghost--small">Fill with the teachers' reflection questions</button>
               <button type="button" id="wt-pf-shot" class="btn-ghost btn-ghost--small">Download a picture of this form (for your slides)</button>
               <button type="button" id="wt-pf-shot-slide" class="btn-ghost btn-ghost--small" disabled>Add it as the last slide</button>
               <span id="wt-pf-shot-msg" class="admin-muted" role="status">Make it after the questions are final, so the slide matches what people see.</span>
@@ -3198,20 +3199,22 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "-";
   };
   const countBy = (xs: string[]) => xs.reduce<Record<string, number>>((m, x) => { m[x] = (m[x] || 0) + 1; return m; }, {});
+  /** "3. " for a numbered question, "" for a detail (name, email) that has no number. */
+  const qn = (qs: { unnumbered?: boolean }[], i: number): string => (qs[i].unnumbered ? "" : `${qs.slice(0, i + 1).filter((q) => !q.unnumbered).length}. `);
   const fmtAnswer = (v: string | string[] | number | undefined) => (Array.isArray(v) ? v.join("; ") : v === undefined ? "" : String(v));
   /** A line per question: the average for a scale, the counts for a choice, and how many wrote something for a text question. */
   function answersSummaryHtml(form: AdminTeacherForm, rows: Record<string, string | string[] | number>[]): string {
     return form.questions.map((q, i) => {
       const vals = rows.map((r) => r[q.key]).filter((v) => v !== undefined);
-      if (q.kind === "text") return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> ${vals.length} written answer${vals.length === 1 ? "" : "s"} below</p>`;
+      if (q.kind === "text") return `<p style="margin: 0 0 4px;"><span class="admin-muted">${qn(form.questions, i)}${esc(q.label)}</span> ${vals.length} written answer${vals.length === 1 ? "" : "s"} below</p>`;
       if (q.kind === "scale") {
         const nums = vals.map(Number);
         const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : "–";
         const c = countBy(nums.map(String));
-        return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> average <strong>${avg}</strong> of 5 (${[1, 2, 3, 4, 5].map((n) => `${n}: ${c[String(n)] || 0}`).join(" · ")})</p>`;
+        return `<p style="margin: 0 0 4px;"><span class="admin-muted">${qn(form.questions, i)}${esc(q.label)}</span> average <strong>${avg}</strong> of 5 (${[1, 2, 3, 4, 5].map((n) => `${n}: ${c[String(n)] || 0}`).join(" · ")})</p>`;
       }
       const c = countBy(vals.flatMap((v) => (Array.isArray(v) ? v : [String(v)])));
-      return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> ${q.choices.map((ch) => `${esc(ch)}: <strong>${c[ch] || 0}</strong>`).join(" · ")}</p>`;
+      return `<p style="margin: 0 0 4px;"><span class="admin-muted">${qn(form.questions, i)}${esc(q.label)}</span> ${q.choices.map((ch) => `${esc(ch)}: <strong>${c[ch] || 0}</strong>`).join(" · ")}</p>`;
     }).join("");
   }
   const hideBtn = (id: string, hidden: boolean, kind: string) =>
@@ -3274,15 +3277,15 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       const fmt = (v: string | string[] | number | undefined) => (Array.isArray(v) ? v.join("; ") : v === undefined ? "" : String(v));
       const summary = form.questions.map((q, i) => {
         const vals = answered.map((x) => x.answers![q.key]).filter((v) => v !== undefined);
-        if (q.kind === "text") return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> ${vals.length} written answer${vals.length === 1 ? "" : "s"} below</p>`;
+        if (q.kind === "text") return `<p style="margin: 0 0 4px;"><span class="admin-muted">${qn(form.questions, i)}${esc(q.label)}</span> ${vals.length} written answer${vals.length === 1 ? "" : "s"} below</p>`;
         if (q.kind === "scale") {
           const nums = vals.map(Number);
           const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : "–";
           const c = countBy(nums.map(String));
-          return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> average <strong>${avg}</strong> of 5 (${[1, 2, 3, 4, 5].map((n) => `${n}: ${c[String(n)] || 0}`).join(" · ")})</p>`;
+          return `<p style="margin: 0 0 4px;"><span class="admin-muted">${qn(form.questions, i)}${esc(q.label)}</span> average <strong>${avg}</strong> of 5 (${[1, 2, 3, 4, 5].map((n) => `${n}: ${c[String(n)] || 0}`).join(" · ")})</p>`;
         }
         const c = countBy(vals.flatMap((v) => (Array.isArray(v) ? v : [String(v)])));
-        return `<p style="margin: 0 0 4px;"><span class="admin-muted">${i + 1}. ${esc(q.label)}</span> ${q.choices.map((ch) => `${esc(ch)}: <strong>${c[ch] || 0}</strong>`).join(" · ")}</p>`;
+        return `<p style="margin: 0 0 4px;"><span class="admin-muted">${qn(form.questions, i)}${esc(q.label)}</span> ${q.choices.map((ch) => `${esc(ch)}: <strong>${c[ch] || 0}</strong>`).join(" · ")}</p>`;
       }).join("");
       wkEl("wk-teacher-list").innerHTML = `${summary}<div style="height: 6px;"></div>${teacherCache.map((x) => `
         <div style="display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 8px 0; border-top: 1px solid #e8e5df; ${x.hidden ? "opacity: 0.5;" : ""}">
@@ -3422,7 +3425,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       const form = participantFormCache;
       downloadCsv(
         "participant-feedback",
-        [...form.questions.map((q, i) => `${i + 1}. ${q.label}`), "Hidden", "Submitted"],
+        [...form.questions.map((q, i) => `${qn(form.questions, i)}${q.label}`), "Hidden", "Submitted"],
         feedbackCache.filter((f) => f.answers).map((f) => [...form.questions.map((q) => fmtAnswer(f.answers?.[q.key])), f.hidden ? "yes" : "no", f.createdAt]),
       );
       return;
@@ -3457,7 +3460,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       const form = teacherFormCache;
       downloadCsv(
         "teacher-feedback",
-        [...form.questions.map((q, i) => `${i + 1}. ${q.label}`), "Hidden", "Submitted"],
+        [...form.questions.map((q, i) => `${qn(form.questions, i)}${q.label}`), "Hidden", "Submitted"],
         teacherCache.map((x) => [
           ...form.questions.map((q) => { const v = x.answers?.[q.key]; return Array.isArray(v) ? v.join("; ") : v === undefined ? "" : String(v); }),
           x.hidden ? "yes" : "no", x.createdAt,
@@ -3563,7 +3566,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     id: string; name: string; bookings: number; slides: number; slideInfo: { n: number; notes: string; v: number }[];
     config: { title?: string; phases: AdminPhase[]; clockFromSlide: number; anchors: Record<string, number>; blocks: any[]; cardDecks: any[]; participantForm?: AdminTeacherForm; teacherForm?: AdminTeacherForm; teacherFeedback?: boolean; participantFeedback?: boolean; slideQrs?: { slide: number; kind: string; x: number; y: number; size: number }[] };
   };
-  type AdminTeacherQuestion = { key: string; label: string; kind: "single" | "multi" | "text" | "scale"; hint?: string; choices: string[]; low?: string; high?: string; required: boolean };
+  type AdminTeacherQuestion = { key: string; label: string; kind: "single" | "multi" | "text" | "scale"; hint?: string; choices: string[]; low?: string; high?: string; required: boolean; section?: string; field?: "short" | "email"; unnumbered?: boolean };
   type AdminTeacherForm = { title?: string; intro?: string; questions: AdminTeacherQuestion[] };
   const typesCache = new Map<string, AdminType>();
   let editingTypeId: string | null = null;
@@ -3572,7 +3575,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   let slidesDraft: { n: number; notes: string; v: number }[] = [];
   // ----- page blocks and card decks (drafts keep list fields as the text being typed)
   type BlockType = "heading" | "plan" | "constraints" | "cards" | "links" | "text" | "image" | "promo" | "feedback" | "gallery" | "list";
-  type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[]; width: string; buttonLabel: string; showQr: boolean; qrNote: string; color: string; style: string; imageId: string; headline: string; note: string; buttonUrl: string; askContact: boolean; eyebrow: string; facilitatorOnly: boolean; numbered: boolean };
+  type BlockDraft = { id: string; type: BlockType; title: string; intro: string; text: string; url: string; alt: string; caption: string; deckIds: string[]; width: string; buttonLabel: string; showQr: boolean; qrNote: string; color: string; style: string; imageId: string; headline: string; note: string; buttonUrl: string; askContact: boolean; showLink: boolean; eyebrow: string; facilitatorOnly: boolean; numbered: boolean };
   type CardDraft = { text: string; subtitle: string; color: string }; // color "" = the deck's colour
   type DeckDraft = { id: string; name: string; cards: CardDraft[]; color: string };
   let blocksDraft: BlockDraft[] = [];
@@ -3799,13 +3802,13 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   const BLOCK_NAMES: Record<BlockType, string> = { heading: "Heading and intro", plan: "Plan", constraints: "Constraints list", cards: "Prompt cards (Shuffle)", links: "Links", text: "Free text", image: "Image", promo: "Promo", feedback: "Participant feedback", gallery: "Photo gallery", list: "List" };
   // heading, plan and feedback blocks always take the full width; every other block can be set to half or third (blocks side by side make columns)
   const CAN_BE_HALF = (t: BlockType) => t !== "heading" && t !== "plan" && t !== "feedback";
-  const blankBlock = (type: BlockType): BlockDraft => ({ id: newId("b"), type, title: "", intro: "", text: "", url: "", alt: "", caption: "", deckIds: [], width: "full", buttonLabel: "", showQr: false, qrNote: "", color: "", style: "body", imageId: "", headline: "", note: "", buttonUrl: "", askContact: false, eyebrow: "", facilitatorOnly: false, numbered: false });
+  const blankBlock = (type: BlockType): BlockDraft => ({ id: newId("b"), type, title: "", intro: "", text: "", url: "", alt: "", caption: "", deckIds: [], width: "full", buttonLabel: "", showQr: false, qrNote: "", color: "", style: "body", imageId: "", headline: "", note: "", buttonUrl: "", askContact: false, showLink: false, eyebrow: "", facilitatorOnly: false, numbered: false });
 
   function blockDraftFromConfig(b: any): BlockDraft {
     const d = blankBlock(b.type);
     d.id = b.id; d.title = b.title ?? ""; d.intro = b.intro ?? ""; d.url = b.url ?? ""; d.alt = b.alt ?? ""; d.caption = b.caption ?? ""; d.deckIds = [...(b.deckIds ?? [])];
     d.width = b.width === "half" || b.width === "third" ? b.width : "full"; d.buttonLabel = b.buttonLabel ?? ""; d.showQr = !!b.showQr; d.qrNote = b.qrNote ?? ""; d.color = b.color ?? "";
-    d.style = b.style ?? "body"; d.imageId = b.imageId ?? ""; d.headline = b.headline ?? ""; d.note = b.note ?? ""; d.buttonUrl = b.buttonUrl ?? ""; d.askContact = !!b.askContact;
+    d.style = b.style ?? "body"; d.imageId = b.imageId ?? ""; d.headline = b.headline ?? ""; d.note = b.note ?? ""; d.buttonUrl = b.buttonUrl ?? ""; d.askContact = !!b.askContact; d.showLink = !!b.showLink;
     d.eyebrow = b.eyebrow ?? ""; d.facilitatorOnly = !!b.facilitatorOnly; d.numbered = !!b.numbered;
     if (b.type === "heading") d.text = (b.facts as string[] | undefined ?? []).join("\n");
     if (b.type === "list") d.text = (b.items as string[]).join("\n");
@@ -3852,8 +3855,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
             + area(i, "text", "Text", b.text, "Text (leave a blank line between paragraphs)", 4);
           else if (b.type === "gallery") body = field(i, "title", "Title", b.title, 'Title (blank = "Share a photo")', 80) + field(i, "intro", "Intro", b.intro, "Short intro (optional), e.g. Add a photo of what you made", 300)
             + `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-check="askContact" data-i="${i}" ${b.askContact ? "checked" : ""} style="width: auto;" /> Ask for a name and contact details (only you see the contact details)</label>`
+            + `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-check="showLink" data-i="${i}" ${b.showLink ? "checked" : ""} style="width: auto;" /> Show a button to the gallery page <span class="admin-muted">(leave off until you are ready to share photos)</span></label>`
             + field(i, "note", "Small print", b.note, "Small print (optional), e.g. Photos of what you made, not of people", 300)
-            + `<p class="admin-muted" style="margin: 0;">Photos wait for you to approve them under the booking's Photos list (Admin &gt; Workshops &gt; open a booking). Approved photos appear on the separate gallery page, which this block links to.</p>`;
+            + `<p class="admin-muted" style="margin: 0;">Photos wait for you to approve them under the booking's Photos list (Admin &gt; Workshops &gt; open a booking). Approved photos appear on the separate gallery page (<code>/workshop/gallery?c=CODE</code>). The page only links to it when you tick the box above.</p>`;
           else if (b.type === "promo") body = field(i, "title", "Heading", b.title, "Heading (required), e.g. Keep this QR", 80) + area(i, "text", "Text", b.text, "A line or two (optional)", 2)
             + field(i, "url", "Link", b.url, "https://… link for the button and the QR code (optional)", 500) + field(i, "buttonLabel", "Button label", b.buttonLabel, "Button label (optional), e.g. See the kit", 60)
             + `<label style="display: flex; gap: 6px; align-items: center; font-weight: 500;"><input type="checkbox" data-bk-check="showQr" data-i="${i}" ${b.showQr ? "checked" : ""} style="width: auto;" /> Show a QR code of the link</label>`
@@ -3923,7 +3927,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
         if (!items.length) return `${n} needs at least one link.`;
         blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), items });
       } else if (b.type === "text") { if (!b.text.trim()) return `${n} needs some text.`; blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), ...(b.style && b.style !== "body" ? { style: b.style } : {}), body: b.text.trim() }); }
-      else if (b.type === "gallery") blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), ...(b.intro.trim() ? { intro: b.intro.trim() } : {}), ...(b.askContact ? { askContact: true } : {}), ...(b.note.trim() ? { note: b.note.trim() } : {}) });
+      else if (b.type === "gallery") blocks.push({ id: b.id, type: b.type, ...(title ? { title } : {}), ...(b.intro.trim() ? { intro: b.intro.trim() } : {}), ...(b.askContact ? { askContact: true } : {}), ...(b.showLink ? { showLink: true } : {}), ...(b.note.trim() ? { note: b.note.trim() } : {}) });
       else if (b.type === "promo") {
         if (!title) return `${n} needs a heading.`;
         const url = b.url.trim();
@@ -3983,6 +3987,11 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
             <input type="text" data-tf-f="hint" data-i="${i}" value="${esc(q.hint || "")}" maxlength="200" placeholder="Small hint under the question (optional)" aria-label="Question ${i + 1} hint" />
             <label style="display: flex; gap: 6px; align-items: center; font-weight: 500; white-space: nowrap;"><input type="checkbox" data-tf-f="required" data-i="${i}" ${q.required ? "checked" : ""} style="width: auto;" /> Required</label>
           </div>
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center;">
+            <input type="text" data-tf-f="section" data-i="${i}" value="${esc(q.section || "")}" maxlength="120" placeholder="Heading above this question (optional), e.g. Share your contact details" aria-label="Question ${i + 1} section heading" />
+            ${q.kind === "text" ? `<select data-tf-f="field" data-i="${i}" aria-label="Question ${i + 1} answer box"><option value="" ${q.field ? "" : "selected"}>Box: large</option><option value="short" ${q.field === "short" ? "selected" : ""}>Box: one line</option><option value="email" ${q.field === "email" ? "selected" : ""}>Box: email address</option></select>` : "<span></span>"}
+            <label style="display: flex; gap: 6px; align-items: center; font-weight: 500; white-space: nowrap;"><input type="checkbox" data-tf-f="unnumbered" data-i="${i}" ${q.unnumbered ? "checked" : ""} style="width: auto;" /> No number</label>
+          </div>
         </div>`).join("");
     }
 
@@ -4006,6 +4015,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           choices: q.kind === "single" || q.kind === "multi" ? q.choices.map((c) => c.trim()).filter(Boolean) : [],
           ...(q.kind === "scale" && q.low?.trim() ? { low: q.low.trim() } : {}),
           ...(q.kind === "scale" && q.high?.trim() ? { high: q.high.trim() } : {}),
+          ...(q.section?.trim() ? { section: q.section.trim() } : {}),
+          ...(q.kind === "text" && q.field ? { field: q.field } : {}),
+          ...(q.unnumbered ? { unnumbered: true } : {}),
           required: q.required,
         })),
       };
@@ -4037,6 +4049,8 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       if (!f || !q) return;
       if (f === "choices") q.choices = el.value.split("\n");
       else if (f === "required") q.required = (el as HTMLInputElement).checked;
+      else if (f === "unnumbered") q.unnumbered = (el as HTMLInputElement).checked;
+      else if (f === "field") q.field = (el.value || undefined) as AdminTeacherQuestion["field"];
       else if (f === "kind") { q.kind = el.value as AdminTeacherQuestion["kind"]; render(); }
       else (q as any)[f] = el.value;
     });
@@ -4098,7 +4112,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     if (!q || !f) return;
     if (f === "slide") q.slide = Math.max(1, Math.round(Number(el.value)) || 1);
     else if (f === "kind") q.kind = el.value;
-    else if (f === "size") { q.size = Math.min(0.5, Math.max(0.05, (Number(el.value) || 20) / 100)); q.x = Math.min(q.x, 0.95 - q.size + 0.05); q.y = Math.min(q.y, 0.95); }
+    else if (f === "size") { q.size = Math.min(0.5, Math.max(0.05, (Number(el.value) || 20) / 100)); q.x = Math.min(q.x, 1 - q.size); q.y = Math.min(q.y, Math.max(0, 1 - (q.size * 16) / 9)); }
     renderQrs();
   });
   wkEl("wt-qrs").addEventListener("click", (e) => {
@@ -4118,9 +4132,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   });
 
   // ----- a picture of the reflection form, for the slides
-  /** Draws the form the way participants see it (cream on charcoal, 16:9) so it can go on a slide. Shrinks the type to fit. */
+  /** Draws the form the way participants see it (cream on charcoal, 16:9) so it can go on a slide. A long form flows into two columns, then shrinks to fit. */
   function drawReflection(canvas: HTMLCanvasElement, form: { title: string; intro: string; questions: AdminTeacherQuestion[] }) {
-    const W = 1600, H = 900, X = 90, MAXW = W - 2 * X;
+    const W = 1600, H = 900, X = 80, GAP = 56, BOTTOM = H - 28;
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("no canvas");
@@ -4131,48 +4145,85 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       if (line) out.push(line);
       return out;
     };
-    const layout = (draw: boolean, sc: number): number => {
-      let y = 56 * sc;
-      const text = (t: string, size: number, weight: number, color: string, lh: number, maxW = MAXW, x = X) => {
+    // One question: measure it (draw = false) or paint it at (x, y). Returns its height.
+    const question = (q: AdminTeacherQuestion, num: string, x: number, y0: number, colW: number, sc: number, draw: boolean): number => {
+      let y = y0;
+      const text = (t: string, size: number, weight: number, color: string, lh: number) => {
         ctx.font = `${weight} ${size * sc}px ${fam}`; ctx.fillStyle = color; ctx.textBaseline = "top";
-        for (const l of wrap(t, maxW)) { if (draw) ctx.fillText(l, x, y); y += lh * sc; }
+        for (const l of wrap(t, colW)) { if (draw) ctx.fillText(l, x, y); y += lh * sc; }
       };
-      text(form.title || "How was today?", 52, 700, "#FAF7F2", 60);
-      if (form.intro) text(form.intro, 26, 400, "#bdb4c2", 34);
-      y += 14 * sc;
-      form.questions.forEach((q, i) => {
-        if (draw) { ctx.strokeStyle = "rgba(250,247,242,0.18)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X, y); ctx.lineTo(W - X, y); ctx.stroke(); }
-        y += 14 * sc;
-        text(`${i + 1}. ${q.label}`, 28, 600, "#FAF7F2", 36);
-        const hint = q.hint || (q.kind === "multi" ? "Select all that apply." : "");
-        if (hint) text(hint, 21, 400, "#bdb4c2", 28);
-        y += 6 * sc;
-        const labels = q.kind === "scale" ? ["1", "2", "3", "4", "5"].map((n) => (n === "1" && q.low ? `1 · ${q.low}` : n === "5" && q.high ? `5 · ${q.high}` : n)) : q.kind === "text" ? [] : q.choices.filter((c) => c.trim());
-        if (q.kind === "text") {
-          if (draw) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(X, y, MAXW, 52 * sc, 10 * sc); ctx.fill(); ctx.fillStyle = "#9a929f"; ctx.font = `400 ${22 * sc}px ${fam}`; ctx.fillText("Your answer…", X + 18 * sc, y + 15 * sc); }
-          y += 64 * sc;
-        } else {
-          let x = X; const ph = 44 * sc;
-          ctx.font = `500 ${23 * sc}px ${fam}`;
-          for (const l of labels) {
-            const w = ctx.measureText(l).width + 64 * sc;
-            if (x + w > W - X && x > X) { x = X; y += ph + 10 * sc; }
-            if (draw) {
-              ctx.strokeStyle = "#FAF7F2"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, w, ph, ph / 2); ctx.stroke();
-              ctx.beginPath(); if (q.kind === "multi") ctx.roundRect(x + 14 * sc, y + ph / 2 - 8 * sc, 16 * sc, 16 * sc, 3 * sc); else ctx.arc(x + 22 * sc, y + ph / 2, 8 * sc, 0, Math.PI * 2); ctx.stroke();
-              ctx.fillStyle = "#FAF7F2"; ctx.font = `500 ${23 * sc}px ${fam}`; ctx.textBaseline = "middle"; ctx.fillText(l, x + 42 * sc, y + ph / 2 + 1); ctx.textBaseline = "top";
-            }
-            x += w + 10 * sc;
-          }
-          y += ph + 18 * sc;
+      if (draw) { ctx.strokeStyle = "rgba(250,247,242,0.18)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + colW, y); ctx.stroke(); }
+      y += 12 * sc;
+      if (q.section) text(q.section, 32, 700, "#F7D55C", 40);
+      text(`${num}${q.label}`, 26, 600, "#FAF7F2", 33);
+      const hint = q.hint || (q.kind === "multi" ? "Select all that apply." : "");
+      if (hint) text(hint, 20, 400, "#bdb4c2", 26);
+      y += 6 * sc;
+      if (q.kind === "text") {
+        const h = (q.field ? 44 : 64) * sc;
+        if (draw) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(x, y, colW, h, 9 * sc); ctx.fill(); ctx.fillStyle = "#9a929f"; ctx.font = `400 ${20 * sc}px ${fam}`; ctx.textBaseline = "middle"; ctx.fillText(q.field === "email" ? "name@school.edu" : q.field ? "" : "Your answer…", x + 16 * sc, y + h / 2); ctx.textBaseline = "top"; }
+        return y + h + 14 * sc - y0;
+      }
+      const labels = q.kind === "scale" ? ["1", "2", "3", "4", "5"].map((n) => (n === "1" && q.low ? `1 · ${q.low}` : n === "5" && q.high ? `5 · ${q.high}` : n)) : q.choices.filter((c) => c.trim());
+      const font = `500 ${21 * sc}px ${fam}`;
+      ctx.font = font;
+      const pad = 54 * sc, lh = 27 * sc;
+      let cx = x;
+      for (const l of labels) {
+        // a pill that fits on one line sits beside others; a long answer gets a row to itself and wraps inside it
+        const one = ctx.measureText(l).width + pad;
+        const long = one > colW * 0.62;
+        const lines = long ? wrap(l, colW - pad) : [l];
+        const w = long ? colW : one, h = Math.max(40 * sc, lines.length * lh + 14 * sc);
+        if (long) { if (cx > x) { cx = x; y += 50 * sc; } }
+        else if (cx + w > x + colW && cx > x) { cx = x; y += 50 * sc; }
+        if (draw) {
+          ctx.strokeStyle = "#FAF7F2"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(cx, y, w, h, Math.min(h / 2, 20 * sc)); ctx.stroke();
+          ctx.beginPath();
+          if (q.kind === "multi") ctx.roundRect(cx + 15 * sc, y + 12 * sc, 15 * sc, 15 * sc, 3 * sc); else ctx.arc(cx + 22 * sc, y + 20 * sc, 8 * sc, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "#FAF7F2"; ctx.font = font; ctx.textBaseline = "top";
+          lines.forEach((ln, k) => ctx.fillText(ln, cx + 42 * sc, y + 7 * sc + k * lh));
         }
-      });
-      return y;
+        if (long) { y += h + 8 * sc; cx = x; } else cx += w + 10 * sc;
+      }
+      if (cx > x) y += 46 * sc;
+      return y + 12 * sc - y0;
     };
-    let sc = 1;
-    while (sc > 0.35 && layout(false, sc) > H - 30) sc -= 0.05;
+    const numbers = form.questions.map((_, i) => qn(form.questions, i));
+    // Lay everything out with `cols` columns at type scale `sc`; false if it runs off the bottom.
+    const flow = (cols: number, sc: number, draw: boolean): boolean => {
+      const colW = (W - 2 * X - GAP * (cols - 1)) / cols;
+      let y = 48 * sc;
+      ctx.textBaseline = "top";
+      const head = (t: string, size: number, weight: number, color: string, lh: number) => { ctx.font = `${weight} ${size * sc}px ${fam}`; ctx.fillStyle = color; for (const l of wrap(t, W - 2 * X)) { if (draw) ctx.fillText(l, X, y); y += lh * sc; } };
+      head(form.title || "How was today?", 46, 700, "#FAF7F2", 54);
+      if (form.intro) head(form.intro, 23, 400, "#bdb4c2", 30);
+      y += 8 * sc;
+      const top = y;
+      let col = 0;
+      for (let i = 0; i < form.questions.length; i++) {
+        const q = form.questions[i];
+        const h = question(q, numbers[i], X + col * (colW + GAP), y, colW, sc, false);
+        if (y + h > BOTTOM) {
+          if (col >= cols - 1 || y === top) return false;
+          col += 1; y = top;
+          if (y + h > BOTTOM) return false;
+        }
+        if (draw) question(q, numbers[i], X + col * (colW + GAP), y, colW, sc, true);
+        y += h;
+      }
+      return true;
+    };
+    // The largest type that fits: one column if it can stay readable, otherwise two.
+    let cols = 1, sc = 1, ok = false;
+    for (const c of [1, 2]) {
+      for (let s2 = 1; s2 >= (c === 1 ? 0.72 : 0.5); s2 -= 0.04) { if (flow(c, s2, false)) { cols = c; sc = s2; ok = true; break; } }
+      if (ok) break;
+    }
+    if (!ok) { cols = 2; sc = 0.5; }
     ctx.fillStyle = "#382F3D"; ctx.fillRect(0, 0, W, H);
-    layout(true, sc);
+    flow(cols, sc, true);
   }
   async function reflectionCanvas(): Promise<HTMLCanvasElement | null> {
     const form = participantEditor.snapshot();
@@ -4204,6 +4255,12 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     try { image = await compressSlide(canvas); } catch { wkEl("wt-pf-shot-msg").textContent = "Couldn't make the picture."; return; }
     const ok = await slideRequest({ kind: "slide", image });
     wkEl("wt-pf-shot-msg").textContent = ok ? `Added as slide ${slidesDraft.length}. Place a reflection QR code over it above.` : "Couldn't add the slide.";
+  });
+
+  wkEl("wt-pf-template").addEventListener("click", () => {
+    if (participantEditor.isCustom() && !window.confirm("This replaces the questions in the form below with the teachers' reflection questions. Continue?")) return;
+    participantEditor.load(TEACHERS_REFLECTION as AdminTeacherForm, true);
+    wkEl("wt-pf-shot-msg").textContent = "Questions filled in. Edit them if you like, then press Save workshop type.";
   });
 
   // ----- the teachers' workshop template
