@@ -111,7 +111,7 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
           <div class="program-card__main">
             <p class="program-card__body">Open-ended, guided making with the tile system.<br />An introductory taste of Unstitch for all ages.</p>
             <dl class="program-card__facts">
-              <div><dt>Time</dt><dd>90 min</dd></div>
+              <div><dt>Time</dt><dd>60 min</dd></div>
               <div><dt>Group</dt><dd>Up to 25 students</dd></div>
               <div><dt>Fee</dt><dd>From $500</dd></div>
             </dl>
@@ -127,7 +127,7 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
           <div class="program-card__main">
             <p class="program-card__body">A short presentation plus facilitated making with briefs tailored to a subject.<br />Also available as a half-day or full-day session.</p>
             <dl class="program-card__facts">
-              <div><dt>Time</dt><dd>90 min, half or full day</dd></div>
+              <div><dt>Time</dt><dd>60 min, half or full day</dd></div>
               <div><dt>Group</dt><dd>Up to 25 students</dd></div>
               <div><dt>Fee</dt><dd>From $650</dd></div>
             </dl>
@@ -164,33 +164,38 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
         <!-- 01 EXPERIENCE LAB -->
         <details id="lab" class="detail detail--lab" open>
           <summary class="detail__summary">
-            <span class="detail__title">01 · Unstitch Experience Lab</span>
+            <span class="detail__title">01 · Experience Lab</span>
             <span class="detail__lead">An open-ended, guided making workshop where students explore how interlocking textile modules can be used to construct physical forms.</span>
           </summary>
           <div class="detail__body">
             <div class="two-col">
               <div>
-                <h4 class="two-col__heading">Learning outcomes</h4>
+                <h4 class="two-col__heading">Students will</h4>
                 <ul class="dash-list">
-                  <li>Explore how interlocking mechanisms can create structures without glue.</li>
-                  <li>Develop spatial reasoning through constructing and transforming 2D shapes into 3D structures.</li>
-                  <li>Experiment with physical and virtual prototyping.</li>
-                  <li>Reflect on alternative ways of designing and making with textiles.</li>
+                  <li>Explore how interlocking creates structures without glue</li>
+                  <li>Build spatial reasoning from 2D shapes to 3D structures</li>
+                  <li>Experiment with physical and virtual prototyping</li>
+                  <li>Reflect on alternative ways of designing and making with textiles</li>
                 </ul>
               </div>
               <div>
-                <h4 class="two-col__heading">Delivery requirements</h4>
+                <h4 class="two-col__heading">Your school provides</h4>
                 <ul class="dash-list">
-                  <li>Indoor classroom with tables.</li>
-                  <li>Projector or suitable screen for virtual making.</li>
-                  <li>Reusable tile sets and agreed workshop resources supplied by Unstitch.</li>
-                  <li>School staff support for student supervision where required.</li>
+                  <li>Open space or indoor classroom with tables</li>
+                  <li>Projector or suitable screen for slides and virtual making</li>
+                  <li>School Wi-Fi access</li>
+                  <li>At least one table for artefact display</li>
+                  <li>Staff support to supervise where required</li>
                 </ul>
+                <p class="detail__aside">Unstitch brings tiles and prompt cards.</p>
               </div>
             </div>
-            <div class="callout-card">
-              <div class="callout-card__title">Booking &amp; customisation</div>
-              <p class="callout-card__body">Schools can enquire about availability, group sizes and adapting the activity to themes such as fast fashion, circular economy, architecture or STEAM.</p>
+            <div class="detail__booking">
+              <h4 class="two-col__heading">Booking &amp; customisation</h4>
+              <p class="detail__booking-text">Schools can enquire about availability, group sizes and adapting the activity to themes such as:</p>
+              <div class="theme-chips">
+                <span>Fast fashion</span><span>Circular economy</span><span>Architecture</span><span>STEAM</span>
+              </div>
             </div>
           </div>
         </details>
@@ -198,17 +203,16 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
         <!-- 02 CURRICULUM SKILL -->
         <details id="curriculum" class="detail detail--skill">
           <summary class="detail__summary">
-            <span class="detail__title">02 · Unstitch Curriculum Skill: six subject tracks</span>
+            <span class="detail__title">02 · Curriculum Skill: six subject tracks</span>
             <span class="detail__lead">A curriculum-tailored workshop through the lens of Systems, STEAM or Identity. Delivered through a short presentation and a guided making session where students use interlocking mechanisms and circular design thinking to respond to real-world scenarios.</span>
           </summary>
           <div class="detail__body">
             <div class="session-length">
               <h4 class="two-col__heading">Session length</h4>
-              <p class="session-length__note">The 90-minute session is the standard format. For a deep dive, this program can also run as a half-day or full-day session:</p>
               <div class="session-length__row">
                 <div class="session-card">
                   <div class="session-card__label">Standard</div>
-                  <div class="session-card__duration">90 minutes</div>
+                  <div class="session-card__duration">60 minutes</div>
                   <div class="session-card__fee">From $650</div>
                 </div>
                 <div class="session-card">
@@ -226,7 +230,7 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
 
             <div class="subject-tracks">
               <h4 class="two-col__heading">Choose a subject track</h4>
-              <p class="session-length__note">Content and framing shift with the subject. Three framing lenses and six tracks are currently offered:</p>
+              <p class="session-length__note">Three framing lenses and six subject tracks.</p>
               <div class="lens-chips">
                 {trackLenses.map((lens) => (<span class={`lens-chip lens-chip--${lensClass(lens)}`}>{lens}</span>))}
               </div>
@@ -236,17 +240,15 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
                     <h5 class="lens-card__title">{lens}</h5>
                     {subjectTracks.filter((track) => track.tag === lens).map((track) => (
                       <div class="track-card">
-                        <h6 class="track-card__title">{track.title}</h6>
+                        <h6 class="track-card__title">{track.title}{track.note ? "*" : ""}</h6>
                         <p class="track-card__desc">{track.description}</p>
-                        <div class="track-card__fit">
-                          <strong>Curriculum fit:</strong> {track.curriculumFit}
-                          {track.note && (<><br /><br />*<i>{track.note}</i></>)}
-                        </div>
+                        <div class="track-card__fit">Curriculum fit: {track.curriculumFit}</div>
                       </div>
                     ))}
                   </div>
                 ))}
               </div>
+              {subjectTracks.filter((track) => track.note).map((track) => (<p class="track-note">*{track.note}</p>))}
             </div>
           </div>
         </details>
@@ -258,13 +260,12 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
             <span class="detail__lead">A talk covering Unstitch team's entrepreneurial experience in building accessible solutions and problem solving towards a more sustainable world. Format and length are arranged directly with the school.</span>
           </summary>
           <div class="detail__body">
-            <h4 class="two-col__heading">Topics can include</h4>
             <ul class="dash-list">
               <li>Career pathway: finding direction and identifying a professional profile</li>
               <li>The problem of material waste and its opportunity</li>
-              <li>Turning an idea into something tangible.</li>
-              <li>The reality of entrepreneurship for students considering the same paths.</li>
-              <li>Useful lessons from engineering, industrial design, finance, people and curiosity</li>
+              <li>Turning an idea into something tangible</li>
+              <li>The reality of entrepreneurship</li>
+              <li>Lessons from engineering, industrial design, finance, people and curiosity</li>
             </ul>
           </div>
         </details>
@@ -333,45 +334,6 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
         <details class="faq-item"><summary>Do you cater beyond 25 students?</summary><p>Yes, we can tailor our workshops for up to 45 students in one session. We recommend 25 to encourage more hands-on participation, while 45 is a comfortable group size for team-based design challenges.</p></details>
         <details class="faq-item"><summary>How far in advance do I need to book?</summary><p>At least 2 weeks for single sessions, and at least 5 weeks for half-day or full-day sessions. Book sooner for more date flexibility.</p></details>
         <details class="faq-item"><summary>Can we book recurring sessions across multiple terms?</summary><p>Yes. Sessions can be run each term across different year levels. Mention this in your enquiry and we will discuss the ongoing arrangement.</p></details>
-      </div>
-    </section>
-
-    <!-- No stitch divider here by request — Fireside Talk runs straight
-         into the Founding Schools / CTA section below. -->
-
-    <!-- FOUNDING SCHOOLS — kept in the page but hidden (display:none) while
-         this is still being decided. Un-comment the stitch divider above
-         and remove style="display:none" below once ready to launch it. -->
-
-    <section id="founding" class="wrap section founding-section" style="display:none;">
-      <span class="section__eyebrow">Limited to 6 schools</span>
-      <h2 class="section__title" style="margin:8px 0 16px;">Founding Schools Program</h2>
-      <p class="founding-section__intro">We're inviting the first 6 schools who help us refine this program, at a reduced rate in exchange for your feedback.</p>
-
-      <div class="founding-grid">
-        <div class="founding-card">
-          <div class="founding-card__title">What you get</div>
-          <ul class="dash-list">
-            <li>Founding-school rate with 20% off your first session</li>
-            <li>Priority scheduling for your preferred term and dates</li>
-            <li>First access to new subject tracks as they're developed</li>
-            <li>Direct input into how the program evolves</li>
-          </ul>
-        </div>
-        <div class="founding-card">
-          <div class="founding-card__title">What we ask in exchange</div>
-          <ul class="dash-list">
-            <li>15–20 minutes of structured feedback after the session</li>
-            <li>Permission to photograph or film the workshop for public publishing and socials</li>
-            <li>A short testimonial or quote we can share</li>
-            <li>Flexibility if we're trialling a new brief or format with your class</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="callout-card">
-        <div class="callout-card__title">How to take part</div>
-        <p class="callout-card__body">Mention "Founding Schools Program" when you enquire below — spots are limited to 6 schools and confirmed on a first-come basis.</p>
       </div>
     </section>
 
@@ -495,9 +457,11 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
   .dash-list li { padding-left: 18px; position: relative; margin-bottom: 10px; line-height: 1.5; }
   .dash-list li::before { content: "—"; position: absolute; left: 0; color: var(--accent); }
 
-  .callout-card { background: var(--accent-pale); border: 1px solid var(--accent); border-radius: var(--radius); padding: 22px 26px; }
-  .callout-card__title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-text-on-pale); margin-bottom: 6px; font-weight: 600; }
-  .callout-card__body { margin: 0; font-size: 0.92rem; line-height: 1.6; }
+  .detail__aside { margin: 12px 0 0; font-size: 0.95rem; }
+  .detail__booking { border-top: 1px solid #e1e1e1; padding-top: 16px; }
+  .detail__booking-text { margin: 0 0 12px; }
+  .theme-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .theme-chips span { border: 1px solid var(--accent); border-radius: var(--radius); padding: 6px 12px; font-size: 0.88rem; }
 
   .session-length__note { margin: 0 0 16px; font-size: 0.88rem; color: #6b6b6b; }
   .session-length__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
@@ -518,7 +482,7 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
   .track-card__title { margin: 0; font-size: 1rem; font-weight: 700; }
   .track-card__desc { margin: 4px 0 8px; font-size: 0.9rem; line-height: 1.6; }
   .track-card__fit { font-size: 0.8rem; color: #555; }
-  .track-card__fit strong { color: var(--ink); }
+  .track-note { margin: 12px 0 0; font-size: 0.8rem; color: #555; }
 
   /* ---------- 04 Classroom Kit ---------- */
   .kit-section { background: var(--accent-pale); border-top: 5px solid var(--c-kit); }
@@ -551,12 +515,6 @@ const lensClass = (lens: string) => (lens === "Systems" ? "systems" : lens === "
   .faq-item[open] summary::after { content: "–"; }
   .faq-item summary:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
   .faq-item p { margin: 0; padding: 0 20px 20px; color: #444; line-height: 1.6; }
-
-  .founding-section { background: var(--accent-pale); padding-top: 56px; padding-bottom: 56px; }
-  .founding-section__intro { font-size: 1rem; line-height: 1.7; max-width: 760px; }
-  .founding-grid { display: flex; gap: 24px; flex-wrap: wrap; margin: 24px 0; }
-  .founding-card { flex: 1 1 320px; background: #fff; border: 1px solid #e1e1e1; border-radius: var(--radius); padding: 24px; }
-  .founding-card__title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent-text-on-pale); margin-bottom: 12px; font-weight: 600; }
 
   .schools-cta { background: var(--ink); color: #fff; width: 100%; }
   .schools-cta__inner { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; padding-top: 64px; padding-bottom: 72px; }
