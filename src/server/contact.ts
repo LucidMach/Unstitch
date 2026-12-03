@@ -30,6 +30,7 @@ const DETAIL_LABELS: Record<string, string> = {
   hearAbout: 'Heard about Unstitch via',
   accessibilityNeeds: 'Accessibility needs',
   tileNetwork: 'School tile network',
+  classroomKit: 'Classroom Kit',
 };
 
 const detailLabel = (key: string) =>

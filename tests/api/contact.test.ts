@@ -191,6 +191,7 @@ describe('Contact API Handler (/api/contact)', () => {
           tracks: ['Value & Identity: Textile Animation', 'STEAM: Tactile STEAM & Geometry'],
           hearAbout: 'Social media',
           accessibilityNeeds: 'One student uses a wheelchair.',
+          classroomKit: ['Interested in the Classroom Kit (in development)'],
         },
       },
     };
@@ -207,6 +208,7 @@ describe('Contact API Handler (/api/contact)', () => {
     expect(sent.text).toContain('Theme / track: Value & Identity: Textile Animation, STEAM: Tactile STEAM & Geometry');
     expect(sent.text).toContain('Heard about Unstitch via: Social media');
     expect(sent.text).toContain('Accessibility needs: One student uses a wheelchair.');
+    expect(sent.text).toContain('Classroom Kit: Interested in the Classroom Kit (in development)');
     expect(sent.html).toContain('STEAM: Tactile STEAM &amp; Geometry');
     expect(sent.html).not.toContain('<b>Teacher</b>');
     delete process.env.RESEND_API_KEY;
