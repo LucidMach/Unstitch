@@ -212,16 +212,16 @@ describe('Contact API Handler (/api/contact)', () => {
     delete process.env.RESEND_API_KEY;
   });
 
-  it('shows a ticked Classroom Kit interest on the school enquiry', async () => {
+  it('accepts the Classroom Kit subject and names the school in the email', async () => {
     const req = {
       method: 'POST',
       headers: { 'x-real-ip': '192.168.1.78' },
       body: {
         name: 'Alex Teacher',
         email: 'alex@school.vic.edu.au',
-        subject: 'school-workshop-enquiry',
+        subject: 'classroom-kit-interest',
         message: "We'd like to register our school's interest in the Classroom Kit.",
-        details: { schoolName: 'Test College', classroomKit: ['Interested in the Classroom Kit (in development)'] },
+        details: { schoolName: 'Test College', tileNetwork: ['Would like to join the school tile network'] },
       },
     };
     const res = createMockRes();
@@ -231,7 +231,9 @@ describe('Contact API Handler (/api/contact)', () => {
     expect(res.statusCode).toBe(200);
 
     const sent = mockSend.mock.calls[mockSend.mock.calls.length - 1][0];
-    expect(sent.text).toContain('Classroom Kit: Interested in the Classroom Kit (in development)');
+    expect(sent.text).toContain('School tile network: Would like to join the school tile network');
+    expect(sent.subject).toBe('New enquiry — Classroom Kit Interest — Test College');
+    expect(sent.text).toContain('Organisation / school: Test College');
     delete process.env.RESEND_API_KEY;
   });
 });

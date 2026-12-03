@@ -49,6 +49,7 @@ import {
               <option value="" disabled selected>Select Enquiry Subject</option>
               <option value="general-enquiry">General Enquiry</option>
               <option value="school-workshop-enquiry">School Workshop</option>
+              <option value="classroom-kit-interest">Classroom Kit (register interest)</option>
               <option value="corporate-workshop-enquiry">Corporate Workshop</option>
               <option value="venue-partnership-enquiry">Venue Partnership (Gallery / Museum / Council)</option>
               <option value="surplus-material-enquiry">Surplus Material - Become a Partner</option>
@@ -147,8 +148,8 @@ import {
             <input name="yourRole" class="contact-input school-f school-f--role" type="text" placeholder="Your role (e.g. Head of Design &amp; Technology)" aria-label="Your role" data-required="Your role" />
 
             <div class="contact-form__row school-f school-f--year">
-              <input name="yearLevel" class="contact-input" type="text" placeholder="Year level(s), e.g. Year 8–10" aria-label="Year level" data-required="Year level" data-skip-if-kit />
-              <input name="studentCount" class="contact-input" type="number" min="1" max="1000" inputmode="numeric" placeholder="Number of students" aria-label="Number of students" data-required="Number of students" data-skip-if-kit />
+              <input name="yearLevel" class="contact-input" type="text" placeholder="Year level(s), e.g. Year 8–10" aria-label="Year level" data-required="Year level" />
+              <input name="studentCount" class="contact-input" type="number" min="1" max="1000" inputmode="numeric" placeholder="Number of students" aria-label="Number of students" data-required="Number of students" />
             </div>
 
             <input name="preferredTerm" class="contact-input school-f school-f--term" type="text" placeholder="Preferred term or date (e.g. Term 2 2027)" aria-label="Preferred term" />
@@ -172,17 +173,22 @@ import {
               </label>
             </fieldset>
 
-            <label class="checkbox-label school-f school-f--kit">
-              <input type="checkbox" name="classroomKit" value="Interested in the Classroom Kit (in development)" />
-              <span>I'm also interested in the Classroom Kit <span class="school-f__hint">(in development, a reusable box of tiles for your school)</span></span>
-            </label>
-
             <select name="hearAbout" class="contact-input contact-input--select school-f school-f--hear" aria-label="How did you hear about Unstitch?">
               <option value="" selected>How did you hear about Unstitch? (optional)</option>
               {hearAboutOptions.map((opt) => <option value={opt}>{opt}</option>)}
             </select>
 
             <textarea name="accessibilityNeeds" class="contact-input contact-textarea school-f school-f--access" rows="3" maxlength="1000" placeholder="Accessibility needs (optional) — e.g. mobility, sensory or learning support for students or staff" aria-label="Accessibility needs"></textarea>
+          </div>
+
+          <!-- Dynamic Subject: Classroom Kit. One field on purpose: the kit is still in development. -->
+          <div class="contact-form__extra" data-subject-fields="classroom-kit-interest" hidden>
+            <p class="school-note">The Classroom Kit is still in development. Leave your school's name and we'll be in touch.</p>
+            <input name="schoolName" class="contact-input" type="text" placeholder="Organisation / school name" aria-label="Organisation or school name" data-required="Organisation / school name" />
+            <label class="checkbox-label">
+              <input type="checkbox" name="tileNetwork" value="Would like to join the school tile network" />
+              <span>My school would like to join the school tile network <span class="kit-hint">(an idea we're exploring, where schools share and exchange tiles)</span></span>
+            </label>
           </div>
 
           <!-- Dynamic Subject: Corporate Workshop -->
@@ -318,14 +324,12 @@ import {
   .contact-form.is-school .school-f--term { order: 8; }
   .contact-form.is-school .school-f--budget { order: 9; }
   .contact-form.is-school .school-f--tracks { order: 10; }
-  .contact-form.is-school .school-f--kit { order: 11; }
-  .contact-form.is-school .school-f--hear { order: 12; }
-  .contact-form.is-school .school-f--access { order: 13; }
-  .contact-form.is-school .fg-message { order: 14; }
-  .contact-form.is-school .contact-optin { order: 15; }
-  .contact-form.is-school .contact-form__submit { order: 16; }
-  .contact-form.is-school .form-feedback { order: 17; }
-  .school-f__hint { color: #6b6b6b; font-size: 0.9em; }
+  .contact-form.is-school .school-f--hear { order: 11; }
+  .contact-form.is-school .school-f--access { order: 12; }
+  .contact-form.is-school .fg-message { order: 13; }
+  .contact-form.is-school .contact-optin { order: 14; }
+  .contact-form.is-school .contact-form__submit { order: 15; }
+  .contact-form.is-school .form-feedback { order: 16; }
 
   .school-note {
     margin: 0;
@@ -333,6 +337,7 @@ import {
     line-height: 1.6;
     color: #444;
   }
+  .kit-hint { color: #6b6b6b; font-size: 0.9em; }
   .check-group__lens { font-weight: 600; color: var(--ink); }
 
   .contact-form__extra-note {
@@ -635,8 +640,9 @@ import {
       const isSchool = value === 'school-workshop-enquiry';
       formEl?.classList.toggle('is-school', isSchool);
       if (nameInput) nameInput.placeholder = isSchool ? 'First name' : 'Full Name';
-      if (emailInput) emailInput.placeholder = isSchool ? 'School email' : 'Email';
-      if (emailLabel) emailLabel.textContent = isSchool ? 'School email' : 'Email';
+      const isKit = value === 'classroom-kit-interest';
+      if (emailInput) emailInput.placeholder = isSchool || isKit ? 'School email' : 'Email';
+      if (emailLabel) emailLabel.textContent = isSchool || isKit ? 'School email' : 'Email';
       if (phoneField) phoneField.placeholder = isSchool ? 'Direct phone (optional)' : 'Phone number (optional)';
     };
 
@@ -648,11 +654,8 @@ import {
       showFieldsFor(category);
     }
 
-    // /contact?category=school-workshop-enquiry&kit=1 (the Classroom Kit's "Register your interest" button):
-    // tick the kit box and start the message, so there is less to fill in.
-    if (params.get('kit') === '1' && subjectSelect.value === 'school-workshop-enquiry') {
-      const kitBox = document.querySelector<HTMLInputElement>('input[name="classroomKit"]');
-      if (kitBox) kitBox.checked = true;
+    // The Classroom Kit's "Register your interest" button opens this subject with the message started.
+    if (category === 'classroom-kit-interest') {
       const msg = document.getElementById('cf-message') as HTMLTextAreaElement | null;
       if (msg && !msg.value) msg.value = "We'd like to register our school's interest in the Classroom Kit.";
     }
@@ -679,9 +682,8 @@ import {
       // Required-ness of the dynamic fields is checked here (not with the
       // `required` attribute) because hidden fields with `required` would
       // silently block submission of every other subject.
-      const kitTicked = !!activeBlock?.querySelector<HTMLInputElement>('input[name="classroomKit"]')?.checked;
       const missing = Array.from(activeBlock?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-required]') ?? []).find(
-        (el) => !el.value.trim() && !(kitTicked && el.hasAttribute('data-skip-if-kit')),
+        (el) => !el.value.trim(),
       );
       if (missing) {
         feedback.textContent = `Please fill in: ${missing.dataset.required}.`;
@@ -703,6 +705,7 @@ import {
       });
 
       const isSchoolEnquiry = subjectSelect.value === 'school-workshop-enquiry';
+      const isKitInterest = subjectSelect.value === 'classroom-kit-interest';
       const countryCode = (contactForm.querySelector<HTMLInputElement>('#cf-country-code')?.value || '+61').trim();
       const phoneNumber = (contactForm.querySelector<HTMLInputElement>('#cf-phone')?.value || '').trim();
 
@@ -733,7 +736,9 @@ import {
         showFieldsFor('');
         feedback.textContent = isSchoolEnquiry
           ? "Thanks! We've received your school enquiry. We'll be in touch shortly with a proposal and welcome pack."
-          : "Thanks! We've received your enquiry and will be in touch soon.";
+          : isKitInterest
+            ? "Thanks! We've noted your school's interest in the Classroom Kit and will be in touch."
+            : "Thanks! We've received your enquiry and will be in touch soon.";
         feedback.classList.add('form-feedback--success');
       } catch (err: any) {
         feedback.textContent = err.message || 'Something went wrong. Please try again.';
