@@ -211,4 +211,27 @@ describe('Contact API Handler (/api/contact)', () => {
     expect(sent.html).not.toContain('<b>Teacher</b>');
     delete process.env.RESEND_API_KEY;
   });
+
+  it('shows a ticked Classroom Kit interest on the school enquiry', async () => {
+    const req = {
+      method: 'POST',
+      headers: { 'x-real-ip': '192.168.1.78' },
+      body: {
+        name: 'Alex Teacher',
+        email: 'alex@school.vic.edu.au',
+        subject: 'school-workshop-enquiry',
+        message: "We'd like to register our school's interest in the Classroom Kit.",
+        details: { schoolName: 'Test College', classroomKit: ['Interested in the Classroom Kit (in development)'] },
+      },
+    };
+    const res = createMockRes();
+
+    process.env.RESEND_API_KEY = 'test-resend-key';
+    await contactHandler(req, res);
+    expect(res.statusCode).toBe(200);
+
+    const sent = mockSend.mock.calls[mockSend.mock.calls.length - 1][0];
+    expect(sent.text).toContain('Classroom Kit: Interested in the Classroom Kit (in development)');
+    delete process.env.RESEND_API_KEY;
+  });
 });

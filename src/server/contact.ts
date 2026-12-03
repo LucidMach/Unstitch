@@ -29,6 +29,7 @@ const DETAIL_LABELS: Record<string, string> = {
   tracks: 'Theme / track',
   hearAbout: 'Heard about Unstitch via',
   accessibilityNeeds: 'Accessibility needs',
+  classroomKit: 'Classroom Kit',
 };
 
 const detailLabel = (key: string) =>
