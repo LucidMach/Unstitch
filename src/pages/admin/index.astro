@@ -2994,7 +2994,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     rating: number | null; oneWord: string | null; hidden: boolean; createdAt: string;
     answers?: Record<string, string | string[] | number> | null;
   };
-  type AdminPhoto = { id: string; caption: string | null; displayName: string | null; contact: string | null; approved: boolean; createdAt: string };
+  type AdminPhoto = { id: string; caption: string | null; displayName: string | null; contact: string | null; approved: boolean; shareOk?: boolean; createdAt: string };
   let photosCache: AdminPhoto[] = [];
   let participantFormCache: AdminTeacherForm | null = null; // the booking's own participant questions, when its type has them
   type AdminSchoolFeedback = { id: string; answers: Record<string, string | string[]>; hidden: boolean; createdAt: string };
@@ -3158,22 +3158,25 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     const host = wkEl("wk-photos");
     if (!photosCache.length) { host.innerHTML = `<p class="admin-muted" style="grid-column: 1 / -1; margin: 0;">No photos yet. They appear here when participants share them from the page's photo block.</p>`; return; }
     const code = (editingWorkshopId && workshopsCache.get(editingWorkshopId)?.code) || "";
-    const waiting = photosCache.filter((p) => !p.approved).length;
+    const waiting = photosCache.filter((p) => !p.approved && p.shareOk !== false).length;
+    const privateCount = photosCache.filter((p) => p.shareOk === false).length;
     const sorted = [...photosCache].sort((a, b) => Number(a.approved) - Number(b.approved));
+    const noShare = (p: AdminPhoto) => p.shareOk === false;
     const head = `<div style="grid-column: 1 / -1; display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap;">
-        <strong style="${waiting ? "color: #8a5a00;" : ""}">${waiting} waiting for your approval</strong><span>${photosCache.length - waiting} showing on the gallery page</span>
+        <strong style="${waiting ? "color: #8a5a00;" : ""}">${waiting} waiting for your approval</strong><span>${photosCache.filter((p) => p.approved).length} showing on the gallery page</span>${privateCount ? `<span>${privateCount} not ticked, kept private</span>` : ""}
         ${waiting > 1 ? `<button type="button" class="btn-primary btn-primary--small" data-photo-approve-all>Approve all ${waiting} waiting</button>` : ""}
         ${code ? `<a class="btn-ghost btn-ghost--small" href="/workshop/gallery?c=${encodeURIComponent(code)}" target="_blank" rel="noopener">Open the public gallery page</a>` : ""}</div>`;
-    host.innerHTML = head + sorted.map((p) => `<div style="border: 2px solid ${p.approved ? "#2f8f5b" : "#d9a521"}; border-radius: 10px; overflow: hidden; display: grid; align-content: start; background: #fff;">
-        <div style="padding: 5px 8px; font-weight: 700; font-size: 0.8rem; background: ${p.approved ? "#dff3e7" : "#fdf1cf"}; color: ${p.approved ? "#1f6b42" : "#7a5200"};">${p.approved ? "SHOWING on the gallery page" : "WAITING: only you can see this"}</div>
+    host.innerHTML = head + sorted.map((p) => `<div style="border: 2px solid ${p.approved ? "#2f8f5b" : noShare(p) ? "#9aa0a6" : "#d9a521"}; border-radius: 10px; overflow: hidden; display: grid; align-content: start; background: #fff;">
+        <div style="padding: 5px 8px; font-weight: 700; font-size: 0.8rem; background: ${p.approved ? "#dff3e7" : noShare(p) ? "#eceef0" : "#fdf1cf"}; color: ${p.approved ? "#1f6b42" : noShare(p) ? "#4a4f55" : "#7a5200"};">${p.approved ? "SHOWING on the gallery page" : noShare(p) ? "PRIVATE: not ticked OK to share" : "WAITING: only you can see this"}</div>
         <a href="/api/admin/workshops?photo=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="Open full size"><img src="/api/admin/workshops?photo=${encodeURIComponent(p.id)}" alt="${esc(p.caption || "Participant photo")}" loading="lazy" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block;" /></a>
         <div style="padding: 8px; display: grid; gap: 6px;">
           ${p.caption ? `<div>${esc(p.caption)}</div>` : ""}
-          <div class="admin-muted" style="font-size: 0.8rem;">&#10003; Ticked: happy for the team to share this on the gallery page</div>
+          <div class="admin-muted" style="font-size: 0.8rem;">${noShare(p) ? "Not ticked: keep this off the gallery page (you can still download it)" : "&#10003; Ticked: happy for the team to share this on the gallery page"}</div>
           ${p.displayName ? `<div class="admin-muted">Name: ${esc(p.displayName)}</div>` : ""}
           ${p.contact ? `<div class="admin-muted" style="overflow-wrap: anywhere;">Contact: ${esc(p.contact)}</div>` : ""}
           ${p.approved
             ? `<button type="button" class="btn-ghost btn-ghost--small" data-photo-approve="${esc(p.id)}" data-approved="0">Hide from gallery</button>`
+            : noShare(p) ? ""
             : `<button type="button" class="btn-primary btn-primary--small" data-photo-approve="${esc(p.id)}" data-approved="1">Approve: show on gallery</button>`}
           <div style="display: flex; gap: 6px; flex-wrap: wrap;">
             <a class="btn-ghost btn-ghost--small" href="/api/admin/workshops?photo=${encodeURIComponent(p.id)}" download="unstitch-photo-${esc(p.id.slice(0, 8))}">Download</a>
@@ -3186,7 +3189,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     const ap = t.closest<HTMLElement>("[data-photo-approve]");
     const del = t.closest<HTMLElement>("[data-photo-delete]");
     if (t.closest("[data-photo-approve-all]")) {
-      const waitingPhotos = photosCache.filter((x) => !x.approved);
+      const waitingPhotos = photosCache.filter((x) => !x.approved && x.shareOk !== false);
       if (!waitingPhotos.length) return;
       if (!window.confirm(`Approve all ${waitingPhotos.length} waiting photos? They will show on the public gallery page. Have a quick look for faces or anything off-topic first.`)) return;
       for (const p of waitingPhotos) {

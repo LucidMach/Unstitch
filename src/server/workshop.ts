@@ -27,7 +27,7 @@
 //       teamName?, whatWeMade?, interesting?, wouldChange? }
 //     A booking whose workshop type has its own participant questions sends { code, submissionId, answers } instead.
 //   kind "photo" (sent with `code`; a photo for the page's gallery, hidden until the team approves it):
-//     { code, submissionId, image (a PNG/JPG/WebP data URL), caption?, displayName?, contact?, consent: true }
+//     { code, submissionId, image (a PNG/JPG/WebP data URL), caption?, displayName?, contact?, consent?: boolean }
 //   kind "teacher" (sent with the student `code`, or with the facilitator `key` from the Teacher feedback tab):
 //     { code | key, submissionId, engagement, observed[], appropriate, valuable?, improve?, recommend }
 //     A booking whose workshop type has its own teacher form sends { code | key, submissionId, answers: { <question key>: answer } }
@@ -156,7 +156,7 @@ const PhotoSchema = z.object({
   caption: clean(200),
   displayName: clean(80),
   contact: clean(200),
-  consent: z.literal(true, { message: 'Please tick the box to say you are happy to share your photo.' }),
+  consent: z.boolean().optional().default(false),
 });
 const MAX_PHOTOS_PER_WORKSHOP = 300;
 
@@ -353,6 +353,7 @@ export default async function handler(req: any, res: any): Promise<any> {
               displayName: data.displayName,
               contact: data.contact,
               approved: false,
+              shareOk: data.consent === true,
             },
           });
         } else if (kind === 'student' && customStudent) {

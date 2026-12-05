@@ -1053,6 +1053,8 @@ model WorkshopPhoto {
   displayName  String?  @map("display_name") @db.VarChar(80)
   contact      String?  @db.VarChar(200)
   approved     Boolean  @default(false)
+  // Did they tick "happy for the team to share this on the gallery page"? Optional; an unticked photo is never approved.
+  shareOk      Boolean  @default(true) @map("share_ok")
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([workshopId, approved])

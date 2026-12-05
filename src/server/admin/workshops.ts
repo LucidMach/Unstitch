@@ -110,7 +110,7 @@ const FEEDBACK_SELECT = {
   createdAt: true,
 } as const;
 
-const PHOTO_SELECT = { id: true, caption: true, displayName: true, contact: true, approved: true, createdAt: true } as const;
+const PHOTO_SELECT = { id: true, caption: true, displayName: true, contact: true, approved: true, shareOk: true, createdAt: true } as const;
 
 const TEACHER_SELECT = {
   id: true,
@@ -272,8 +272,9 @@ export default async function handler(req: any, res: any): Promise<any> {
       const photo = PhotoPatchSchema.safeParse(patchBody);
       if (!photo.success) return sendJson(res, 400, { error: formatZodError(photo.error).message });
       try {
-        const done = await prisma.workshopPhoto.updateMany({ where: { id: photo.data.photoId }, data: { approved: photo.data.approved } });
-        if (!done.count) return sendJson(res, 404, { error: 'Photo not found.' });
+        // A photo whose owner did not tick "OK to share" can be kept and downloaded, but never put on the public gallery.
+        const done = await prisma.workshopPhoto.updateMany({ where: { id: photo.data.photoId, ...(photo.data.approved ? { shareOk: true } : {}) }, data: { approved: photo.data.approved } });
+        if (!done.count) return sendJson(res, photo.data.approved ? 409 : 404, { error: photo.data.approved ? "Photo not found, or its owner didn't tick OK to share it." : 'Photo not found.' });
         return sendJson(res, 200, { ok: true });
       } catch (err) {
         console.error('[admin/workshops] Photo update failed:', err);

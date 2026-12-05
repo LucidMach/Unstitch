@@ -44,10 +44,13 @@ describe('gallery photos from participants', () => {
     expect(data).toMatchObject({ workshopId: 'w1', submissionId: 'photo12345', caption: 'My bag', displayName: 'Sam', contact: 'sam@example.com', approved: false, contentType: 'image/webp' });
     expect(Buffer.isBuffer(data.image)).toBe(true);
   });
-  it('needs the consent box ticked', async () => {
-    expect((await post(photo({ consent: false }))).statusCode).toBe(400);
-    expect((await post({ ...photo(), consent: undefined })).statusCode).toBe(400);
-    expect(db.workshopPhoto.create).not.toHaveBeenCalled();
+  it('the share tick is optional: it is stored, and an unticked photo is still kept (privately)', async () => {
+    expect((await post(photo({ consent: true }))).statusCode).toBe(200);
+    expect(db.workshopPhoto.create.mock.calls.at(-1)![0].data.shareOk).toBe(true);
+    expect((await post(photo({ consent: false, submissionId: 'photo12346' }))).statusCode).toBe(200);
+    expect(db.workshopPhoto.create.mock.calls.at(-1)![0].data.shareOk).toBe(false);
+    expect((await post({ ...photo({ submissionId: 'photo12347' }), consent: undefined })).statusCode).toBe(200);
+    expect(db.workshopPhoto.create.mock.calls.at(-1)![0].data.shareOk).toBe(false);
   });
   it('refuses something that is not really an image, or too big', async () => {
     expect((await post(photo({ image: dataUrl(Buffer.from('<script>alert(1)</script>')) }))).statusCode).toBe(400);
@@ -145,7 +148,12 @@ describe('admin: approving photos and uploading block images', () => {
   it('approves, hides and deletes a photo; needs the admin cookie', async () => {
     db.workshopPhoto.updateMany.mockResolvedValue({ count: 1 });
     expect((await admin('PATCH', '/api/admin/workshops', { photoId: PID, approved: true })).statusCode).toBe(200);
-    expect(db.workshopPhoto.updateMany).toHaveBeenCalledWith({ where: { id: PID }, data: { approved: true } });
+    expect(db.workshopPhoto.updateMany).toHaveBeenCalledWith({ where: { id: PID, shareOk: true }, data: { approved: true } });
+    db.workshopPhoto.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect((await admin('PATCH', '/api/admin/workshops', { photoId: PID, approved: true })).statusCode).toBe(409);
+    db.workshopPhoto.updateMany.mockResolvedValue({ count: 1 });
+    await admin('PATCH', '/api/admin/workshops', { photoId: PID, approved: false });
+    expect(db.workshopPhoto.updateMany).toHaveBeenLastCalledWith({ where: { id: PID }, data: { approved: false } });
     db.workshopPhoto.deleteMany.mockResolvedValue({ count: 1 });
     expect((await admin('DELETE', `/api/admin/workshops?photoId=${PID}`)).statusCode).toBe(200);
     const anon = mockRes();
