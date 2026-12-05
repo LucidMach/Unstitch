@@ -46,6 +46,24 @@ import Layout from "../../layouts/Layout.astro";
       <p class="gl-muted" data-gl-status role="status"></p>
       <div class="gl-grid" data-gl-grid></div>
     </div>
+
+    <!-- Photo viewer: a photo opens here, with arrows to the next and previous one -->
+    <dialog class="gl-lb" data-gl-lb aria-label="Photo viewer">
+      <button type="button" class="gl-lb__btn gl-lb__close" data-gl-close aria-label="Close the photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <button type="button" class="gl-lb__btn gl-lb__nav gl-lb__prev" data-gl-prev aria-label="Previous photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <figure class="gl-lb__fig">
+        <img class="gl-lb__img" data-gl-lb-img alt="" />
+        <figcaption class="gl-lb__cap" data-gl-lb-cap></figcaption>
+      </figure>
+      <button type="button" class="gl-lb__btn gl-lb__nav gl-lb__next" data-gl-next aria-label="Next photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+      <p class="gl-lb__count" data-gl-lb-count role="status"></p>
+    </dialog>
   </main>
 </Layout>
 
@@ -75,6 +93,29 @@ import Layout from "../../layouts/Layout.astro";
   .gl-card { width: min(440px, 100%); border: 1.5px solid var(--ink); border-radius: var(--radius); padding: 28px 24px; background: #fff; }
   .gl-gate__form { display: grid; gap: 12px; margin-top: 8px; }
   .gl-code { font: inherit; font-size: 1.4rem; font-family: var(--font-display); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-align: center; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: var(--radius); width: 100%; box-sizing: border-box; }
+  .gl-item button.gl-item__open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .gl-item button.gl-item__open:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+
+  /* Photo viewer */
+  dialog.gl-lb { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: transparent; color: #fff; }
+  dialog.gl-lb[open] { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; }
+  dialog.gl-lb::backdrop { background: rgba(26, 20, 30, 0.94); }
+  .gl-lb__fig { margin: 0; display: grid; justify-items: center; gap: 12px; padding: 56px 0 64px; min-width: 0; }
+  .gl-lb__img { display: block; max-width: 100%; max-height: calc(100vh - 190px); width: auto; height: auto; object-fit: contain; border: 2px solid #fff; border-radius: var(--radius); background: #222; }
+  .gl-lb__cap { max-width: 60ch; text-align: center; font-size: 1rem; line-height: 1.4; }
+  .gl-lb__cap:empty { display: none; }
+  .gl-lb__count { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; font-size: 0.9rem; letter-spacing: 0.04em; color: #d7cfdb; }
+  .gl-lb__btn { appearance: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1.5px solid #fff; border-radius: 50%; background: #382F3D; color: #fff; cursor: pointer; }
+  .gl-lb__btn:hover { background: #fff; color: #382F3D; }
+  .gl-lb__btn:focus-visible { outline: 3px solid #F7D55C; outline-offset: 2px; }
+  .gl-lb__btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .gl-lb__close { position: absolute; top: 14px; right: 14px; z-index: 2; }
+  .gl-lb__nav { justify-self: center; }
+  .gl-lb--single .gl-lb__nav { visibility: hidden; }
+  @media (max-width: 640px) {
+    dialog.gl-lb[open] { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+    .gl-lb__btn { width: 40px; height: 40px; }
+  }
   .gl .btn { cursor: pointer; }
   .gl [hidden] { display: none !important; }
 </style>
@@ -83,10 +124,53 @@ import Layout from "../../layouts/Layout.astro";
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
   type Photo = { id: string; caption: string | null; displayName: string | null };
   let code = "";
+  let photos: Photo[] = [];
+  let current = -1;
 
   const gate = $("[data-gl-gate]");
   const main = $("[data-gl-main]");
   const gateMsg = (text: string) => { $("[data-gl-gate-msg]").textContent = text; };
+
+  const lb = $<HTMLDialogElement>("[data-gl-lb]");
+  const lbImg = $<HTMLImageElement>("[data-gl-lb-img]");
+  const photoUrl = (p: Photo) => `/api/workshop?photo=${encodeURIComponent(p.id)}`;
+  const captionOf = (p: Photo) => [p.caption, p.displayName ? `by ${p.displayName}` : ""].filter(Boolean).join(" · ");
+
+  // Opens (or moves to) photo number i. The arrows wrap round, so the last photo's "next" is the first.
+  function showPhoto(i: number) {
+    if (!photos.length) return;
+    current = (i + photos.length) % photos.length;
+    const p = photos[current];
+    lbImg.src = photoUrl(p);
+    lbImg.alt = p.caption || "A photo shared at the workshop";
+    $("[data-gl-lb-cap]").textContent = captionOf(p);
+    $("[data-gl-lb-count]").textContent = `${current + 1} of ${photos.length}`;
+    lb.classList.toggle("gl-lb--single", photos.length < 2);
+    if (!lb.open) lb.showModal();
+    // Fetch the neighbours now so the arrows feel instant.
+    for (const n of [current + 1, current - 1]) { const q = photos[(n + photos.length) % photos.length]; if (q) new Image().src = photoUrl(q); }
+  }
+  function closeViewer() { if (lb.open) lb.close(); }
+
+  $("[data-gl-prev]").addEventListener("click", () => showPhoto(current - 1));
+  $("[data-gl-next]").addEventListener("click", () => showPhoto(current + 1));
+  $("[data-gl-close]").addEventListener("click", closeViewer);
+  // Esc closes (built in); the arrow keys move between photos.
+  lb.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); showPhoto(current - 1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); showPhoto(current + 1); }
+  });
+  // A click on the dark area (not the photo or a button) closes it.
+  lb.addEventListener("click", (e) => { if (e.target === lb) closeViewer(); });
+  // Swipe left or right on a phone.
+  let touchX: number | null = null;
+  lb.addEventListener("touchstart", (e) => { touchX = e.touches[0]?.clientX ?? null; }, { passive: true });
+  lb.addEventListener("touchend", (e) => {
+    const x = e.changedTouches[0]?.clientX;
+    if (touchX !== null && x !== undefined && Math.abs(x - touchX) > 50) showPhoto(current + (x < touchX ? 1 : -1));
+    touchX = null;
+  }, { passive: true });
+  lb.addEventListener("close", () => { lbImg.removeAttribute("src"); });
 
   async function loadPhotos() {
     const status = $("[data-gl-status]");
@@ -94,22 +178,32 @@ import Layout from "../../layouts/Layout.astro";
       const res = await fetch(`/api/workshop?code=${encodeURIComponent(code)}&gallery=1`, { headers: { Accept: "application/json" } });
       if (!res.ok) { status.textContent = "We couldn't load the photos just now. Try again in a moment."; return; }
       const data = (await res.json()) as { photos: Photo[] };
+      // If the viewer is open while the list refreshes, keep showing the same photo even if the order moved.
+      const openId = lb.open && current >= 0 ? photos[current]?.id : null;
+      photos = data.photos;
       const grid = $("[data-gl-grid]");
-      grid.replaceChildren(...data.photos.map((p) => {
+      grid.replaceChildren(...photos.map((p, i) => {
         const fig = document.createElement("figure");
         fig.className = "gl-item";
-        const a = document.createElement("a");
-        a.href = `/api/workshop?photo=${encodeURIComponent(p.id)}`;
-        a.target = "_blank"; a.rel = "noopener";
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "gl-item__open";
+        btn.setAttribute("aria-label", `Open photo ${i + 1} of ${photos.length}${p.caption ? `: ${p.caption}` : ""}`);
+        btn.addEventListener("click", () => showPhoto(i));
         const img = document.createElement("img");
-        img.src = a.href; img.loading = "lazy";
+        img.src = photoUrl(p); img.loading = "lazy";
         img.alt = p.caption || "A photo shared at the workshop";
-        a.append(img);
+        btn.append(img);
         const cap = document.createElement("figcaption");
-        cap.textContent = [p.caption, p.displayName ? `by ${p.displayName}` : ""].filter(Boolean).join(" · ");
-        fig.append(a, cap);
+        cap.textContent = captionOf(p);
+        fig.append(btn, cap);
         return fig;
       }));
+      // A photo that was open but has since been hidden: close the viewer rather than show a stale one.
+      if (openId) {
+        const at = photos.findIndex((p) => p.id === openId);
+        if (at < 0) closeViewer();
+        else { current = at; $("[data-gl-lb-count]").textContent = `${current + 1} of ${photos.length}`; lb.classList.toggle("gl-lb--single", photos.length < 2); }
+      }
       status.textContent = data.photos.length ? "" : "No photos here yet. Check back soon.";
     } catch { status.textContent = "We couldn't load the photos just now. Try again in a moment."; }
   }
