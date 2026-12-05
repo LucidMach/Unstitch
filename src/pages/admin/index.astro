@@ -3162,12 +3162,14 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     const sorted = [...photosCache].sort((a, b) => Number(a.approved) - Number(b.approved));
     const head = `<div style="grid-column: 1 / -1; display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap;">
         <strong style="${waiting ? "color: #8a5a00;" : ""}">${waiting} waiting for your approval</strong><span>${photosCache.length - waiting} showing on the gallery page</span>
+        ${waiting > 1 ? `<button type="button" class="btn-primary btn-primary--small" data-photo-approve-all>Approve all ${waiting} waiting</button>` : ""}
         ${code ? `<a class="btn-ghost btn-ghost--small" href="/workshop/gallery?c=${encodeURIComponent(code)}" target="_blank" rel="noopener">Open the public gallery page</a>` : ""}</div>`;
     host.innerHTML = head + sorted.map((p) => `<div style="border: 2px solid ${p.approved ? "#2f8f5b" : "#d9a521"}; border-radius: 10px; overflow: hidden; display: grid; align-content: start; background: #fff;">
         <div style="padding: 5px 8px; font-weight: 700; font-size: 0.8rem; background: ${p.approved ? "#dff3e7" : "#fdf1cf"}; color: ${p.approved ? "#1f6b42" : "#7a5200"};">${p.approved ? "SHOWING on the gallery page" : "WAITING: only you can see this"}</div>
         <a href="/api/admin/workshops?photo=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" title="Open full size"><img src="/api/admin/workshops?photo=${encodeURIComponent(p.id)}" alt="${esc(p.caption || "Participant photo")}" loading="lazy" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block;" /></a>
         <div style="padding: 8px; display: grid; gap: 6px;">
           ${p.caption ? `<div>${esc(p.caption)}</div>` : ""}
+          <div class="admin-muted" style="font-size: 0.8rem;">&#10003; Ticked: happy for the team to share this on the gallery page</div>
           ${p.displayName ? `<div class="admin-muted">Name: ${esc(p.displayName)}</div>` : ""}
           ${p.contact ? `<div class="admin-muted" style="overflow-wrap: anywhere;">Contact: ${esc(p.contact)}</div>` : ""}
           ${p.approved
@@ -3183,7 +3185,16 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     const t = e.target as HTMLElement;
     const ap = t.closest<HTMLElement>("[data-photo-approve]");
     const del = t.closest<HTMLElement>("[data-photo-delete]");
-    if (ap) {
+    if (t.closest("[data-photo-approve-all]")) {
+      const waitingPhotos = photosCache.filter((x) => !x.approved);
+      if (!waitingPhotos.length) return;
+      if (!window.confirm(`Approve all ${waitingPhotos.length} waiting photos? They will show on the public gallery page. Have a quick look for faces or anything off-topic first.`)) return;
+      for (const p of waitingPhotos) {
+        const res = await api("/api/admin/workshops", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoId: p.id, approved: true }) });
+        if (res.ok) p.approved = true;
+      }
+      renderPhotos();
+    } else if (ap) {
       const res = await api("/api/admin/workshops", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoId: ap.dataset.photoApprove, approved: ap.dataset.approved === "1" }) });
       if (res.ok) { const p = photosCache.find((x) => x.id === ap.dataset.photoApprove); if (p) p.approved = ap.dataset.approved === "1"; renderPhotos(); }
     } else if (del) {

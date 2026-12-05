@@ -83,10 +83,11 @@ import Layout from "../../layouts/Layout.astro";
   .gl-wrap { width: min(1200px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: 32px 0 72px; }
   .gl-actions { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 0 0 14px; }
   .gl-link { appearance: none; background: none; border: 0; padding: 8px 2px; font: inherit; font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: var(--ink); }
-  .gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-  .gl-item { margin: 0; border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; overflow: hidden; }
+  /* Masonry: every photo shows whole (not cropped to one shape), packed into columns */
+  .gl-grid { column-width: 260px; column-gap: 16px; }
+  .gl-item { margin: 0 0 16px; break-inside: avoid; border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; overflow: hidden; }
   .gl-item a { display: block; }
-  .gl-item img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eee; }
+  .gl-item img { display: block; width: 100%; height: auto; min-height: 140px; background: #eee; }
   .gl-item figcaption { padding: 10px 12px 12px; font-size: 0.95rem; line-height: 1.35; }
   .gl-item figcaption:empty { display: none; }
   .gl-gate { display: grid; place-items: center; min-height: calc(100vh - 62px); padding: 24px var(--gutter); }
@@ -190,7 +191,7 @@ import Layout from "../../layouts/Layout.astro";
         btn.setAttribute("aria-label", `Open photo ${i + 1} of ${photos.length}${p.caption ? `: ${p.caption}` : ""}`);
         btn.addEventListener("click", () => showPhoto(i));
         const img = document.createElement("img");
-        img.src = photoUrl(p); img.loading = "lazy";
+        img.src = photoUrl(p); if (photos.length > 30) img.loading = "lazy";
         img.alt = p.caption || "A photo shared at the workshop";
         btn.append(img);
         const cap = document.createElement("figcaption");
