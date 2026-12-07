@@ -486,10 +486,11 @@ export default async function handler(req: any, res: any): Promise<any> {
         where: { workshopId: w.id, approved: true },
         orderBy: { createdAt: 'asc' },
         take: 200,
-        select: { id: true, caption: true, displayName: true },
+        select: { id: true, caption: true, displayName: true, createdAt: true },
       });
       res.setHeader('Cache-Control', 'no-store');
-      return sendJson(res, 200, { photos });
+      // Only the year is needed (the gallery's wall labels show it); the exact time stays private.
+      return sendJson(res, 200, { photos: photos.map((p) => ({ id: p.id, caption: p.caption, displayName: p.displayName, year: p.createdAt.getFullYear() })) });
     } catch (err) {
       console.error('[workshop] Gallery lookup failed:', err);
       return sendJson(res, 500, { error: 'Unable to load the gallery right now.' });

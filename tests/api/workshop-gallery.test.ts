@@ -69,10 +69,10 @@ describe('gallery photos from participants', () => {
   });
   it('lists only approved photos, with no contact details', async () => {
     db.workshop.findFirst.mockResolvedValue({ id: 'w1', active: true, expiresAt: null });
-    db.workshopPhoto.findMany.mockResolvedValue([{ id: PID, caption: 'A bag', displayName: 'Sam' }]);
+    db.workshopPhoto.findMany.mockResolvedValue([{ id: PID, caption: 'A bag', displayName: 'Sam', createdAt: new Date('2026-10-03T10:00:00') }]);
     const res = await get('code=K7Q4MX&gallery=1');
     expect(res.statusCode).toBe(200);
-    expect(res.body.photos).toEqual([{ id: PID, caption: 'A bag', displayName: 'Sam' }]);
+    expect(res.body.photos).toEqual([{ id: PID, caption: 'A bag', displayName: 'Sam', year: 2026 }]);
     expect(db.workshopPhoto.findMany.mock.calls[0][0].where).toEqual({ workshopId: 'w1', approved: true });
     expect(db.workshopPhoto.findMany.mock.calls[0][0].select.contact).toBeUndefined();
   });
