@@ -860,6 +860,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
           <label>School name<input id="wk-school" type="text" maxlength="200" placeholder="e.g. Glen Waverley Secondary College" /></label>
           <label>Workshop date <span class="admin-muted">(optional)</span><input id="wk-date" type="date" /></label>
           <label>Number of teams<input id="wk-teams" type="number" min="1" max="40" value="9" /></label>
+          <label>Gallery page title <span class="admin-muted">(optional; blank = "Gallery Collection")</span><input id="wk-gal-title" type="text" maxlength="120" placeholder="Gallery Collection" /></label>
+          <label>Gallery page small heading <span class="admin-muted">(optional, shown under the title, e.g. UNSTITCHxCREATE26)</span><input id="wk-gal-series" type="text" maxlength="120" placeholder="e.g. UNSTITCHxCREATE26" /></label>
+          <label>Gallery page intro <span class="admin-muted">(optional; blank = a short line built from the school name)</span><textarea id="wk-gal-intro" rows="3" maxlength="600" placeholder="This digital gallery curated creations constructed by participants…"></textarea></label>
           <label>Workshop type <span class="admin-muted">(sets the timer, slides and page)</span><select id="wk-type"><option value="">School workshop (built-in)</option></select></label>
           <label>Facilitator link name <span class="admin-muted">(blank = random. Typed as <code>/workshop-NAME</code>; 5-24 letters/numbers, not case sensitive. Pick something others won't guess.)</span><input id="wk-fkey" type="text" maxlength="24" placeholder="e.g. CGGSF" /></label>
           <label>Code <span class="admin-muted">(leave blank to generate one; 4-16 letters/numbers)</span><input id="wk-code" type="text" maxlength="16" placeholder="Auto" style="text-transform: uppercase;" /></label>
@@ -2985,6 +2988,7 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
   type AdminWorkshop = {
     id: string; code: string; schoolName: string; workshopDate: string | null; teams: number;
     notes: string | null; active: boolean; expiresAt: string | null; facilitatorKey: string | null; typeId?: string | null;
+    galleryTitle?: string | null; gallerySeries?: string | null; galleryIntro?: string | null;
   };
   type AdminFeedback = {
     id: string; teamNumber: number | null;
@@ -3086,6 +3090,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
     wkEl<HTMLInputElement>("wk-fkey").value = w?.facilitatorKey ?? "";
     wkEl<HTMLInputElement>("wk-expires").value = "";
     wkEl<HTMLTextAreaElement>("wk-notes").value = w?.notes ?? "";
+    wkEl<HTMLInputElement>("wk-gal-title").value = w?.galleryTitle ?? "";
+    wkEl<HTMLInputElement>("wk-gal-series").value = w?.gallerySeries ?? "";
+    wkEl<HTMLTextAreaElement>("wk-gal-intro").value = w?.galleryIntro ?? "";
     wkEl<HTMLInputElement>("wk-active").checked = w ? w.active : true;
     wkEl("workshop-detail-delete").hidden = !w;
     wkEl("workshop-detail-status").hidden = true;
@@ -3539,6 +3546,9 @@ const builtinForAdmin = builtinObjects.map((o, i) => ({
       facilitatorKey: wkEl<HTMLInputElement>("wk-fkey").value.trim() || undefined,
       expiresOn: wkEl<HTMLInputElement>("wk-expires").value || null,
       notes: wkEl<HTMLTextAreaElement>("wk-notes").value || null,
+      galleryTitle: wkEl<HTMLInputElement>("wk-gal-title").value || null,
+      gallerySeries: wkEl<HTMLInputElement>("wk-gal-series").value || null,
+      galleryIntro: wkEl<HTMLTextAreaElement>("wk-gal-intro").value || null,
       active: wkEl<HTMLInputElement>("wk-active").checked,
     };
     try {

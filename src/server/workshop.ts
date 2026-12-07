@@ -563,7 +563,7 @@ export default async function handler(req: any, res: any): Promise<any> {
   }
 
   try {
-    const select = { code: true, schoolName: true, workshopDate: true, teams: true, active: true, expiresAt: true, type: { select: { id: true, name: true, config: true, slides: { select: { n: true, updatedAt: true } } } } } as const;
+    const select = { code: true, schoolName: true, workshopDate: true, teams: true, galleryTitle: true, gallerySeries: true, galleryIntro: true, active: true, expiresAt: true, type: { select: { id: true, name: true, config: true, slides: { select: { n: true, updatedAt: true } } } } } as const;
     const row = bykey
       ? await prisma.workshop.findFirst({ where: { facilitatorKey: { equals: key, mode: 'insensitive' } }, select })
       : await prisma.workshop.findUnique({ where: { code }, select });
@@ -580,6 +580,10 @@ export default async function handler(req: any, res: any): Promise<any> {
         schoolName: row.schoolName,
         workshopDate: row.workshopDate ? row.workshopDate.toISOString().slice(0, 10) : null,
         teams: row.teams,
+        // Optional wording for the gallery page; null = the page's default.
+        galleryTitle: row.galleryTitle ?? null,
+        gallerySeries: row.gallerySeries ?? null,
+        galleryIntro: row.galleryIntro ?? null,
       },
       // The workshop type this booking runs (phases, slides, page blocks). Absent = the built-in school workshop.
       // `slides` is the uploaded deck's length (0 = none) and `v` its newest change, used to refresh cached images.

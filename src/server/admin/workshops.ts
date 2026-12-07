@@ -65,6 +65,9 @@ const WorkshopSchema = z.object({
   // Which workshop type the booking runs. Blank / null = the built-in school workshop.
   typeId: z.string().uuid().optional().nullable().or(z.literal('')),
   notes: z.string().trim().max(2000).optional().nullable(),
+  galleryTitle: z.string().trim().max(120).optional().nullable(),
+  gallerySeries: z.string().trim().max(120).optional().nullable(),
+  galleryIntro: z.string().trim().max(600).optional().nullable(),
   active: z.boolean().default(true),
   // Optional manual cut-off (YYYY-MM-DD, end of that day UTC). Blank = date + 3 days.
   expiresOn: z
@@ -83,6 +86,9 @@ const SELECT = {
   workshopDate: true,
   teams: true,
   notes: true,
+  galleryTitle: true,
+  gallerySeries: true,
+  galleryIntro: true,
   active: true,
   expiresAt: true,
   facilitatorKey: true,
@@ -161,7 +167,7 @@ export default async function handler(req: any, res: any): Promise<any> {
       const formatted = formatZodError(parsed.error);
       return sendJson(res, 400, { error: formatted.message, fieldErrors: formatted.fieldErrors });
     }
-    const { id, code, workshopDate, expiresOn, notes, facilitatorKey: customKey, typeId, ...rest } = parsed.data;
+    const { id, code, workshopDate, expiresOn, notes, galleryTitle, gallerySeries, galleryIntro, facilitatorKey: customKey, typeId, ...rest } = parsed.data;
 
     try {
       let finalCode = code || '';
@@ -220,6 +226,9 @@ export default async function handler(req: any, res: any): Promise<any> {
         typeId: typeId || null,
         code: finalCode,
         notes: notes || null,
+        galleryTitle: galleryTitle || null,
+        gallerySeries: gallerySeries || null,
+        galleryIntro: galleryIntro || null,
         workshopDate: workshopDate ? new Date(`${workshopDate}T00:00:00.000Z`) : null,
         expiresAt: computeExpiry(workshopDate, expiresOn),
       };

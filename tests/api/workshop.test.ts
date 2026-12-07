@@ -73,7 +73,7 @@ describe('GET /api/workshop', () => {
     await handler(get('code=k7q4mx'), res);
     expect(res.statusCode).toBe(200);
     expect(res.body.role).toBe('student');
-    expect(res.body.workshop).toEqual({ code: 'K7Q4MX', schoolName: 'Test School', workshopDate: '2026-11-30', teams: 9 });
+    expect(res.body.workshop).toEqual({ code: 'K7Q4MX', schoolName: 'Test School', workshopDate: '2026-11-30', teams: 9, galleryTitle: null, gallerySeries: null, galleryIntro: null });
     expect(db.workshop.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { code: 'K7Q4MX' } }));
   });
 

@@ -7,8 +7,8 @@ import Layout from "../../layouts/Layout.astro";
 ---
 
 <Layout
-  title="Gallery Collection | UNSTITCHxCREATE26"
-  description="Creations from Unstitch's Circular Fabric Construction workshop."
+  title="Gallery Collection | Unstitch"
+  description="Creations from an Unstitch workshop."
   noindex={true}
   showNavbar={false}
   showTicker={false}
@@ -36,8 +36,8 @@ import Layout from "../../layouts/Layout.astro";
 
     <div class="gl-wrap" data-gl-main hidden>
       <h1 class="gl-title" data-gl-title>Gallery Collection</h1>
-      <p class="gl-series">UNSTITCHxCREATE26</p>
-      <p class="gl-lead">This digital gallery curated creations constructed by participants in Unstitch's Circular Fabric Construction workshop at the DATTA VIC: CREATE 2026 Conference.</p>
+      <p class="gl-series" data-gl-series hidden></p>
+      <p class="gl-lead" data-gl-intro></p>
       <p class="gl-actions">
         <button type="button" class="gl-link" data-gl-copy>Share this collection</button>
         <span class="gl-count" data-gl-count></span>
@@ -131,6 +131,7 @@ import Layout from "../../layouts/Layout.astro";
   let code = "";
   let photos: Photo[] = [];
   let current = -1;
+  let galleryName = "Gallery Collection";
 
   const gate = $("[data-gl-gate]");
   const main = $("[data-gl-main]");
@@ -238,7 +239,7 @@ import Layout from "../../layouts/Layout.astro";
     try {
       const res = await fetch(`/api/workshop?code=${encodeURIComponent(code)}`, { headers: { Accept: "application/json" } });
       if (res.ok) {
-        const data = (await res.json()) as { workshop: { code: string; schoolName: string }; type?: { name?: string } };
+        const data = (await res.json()) as { workshop: { code: string; schoolName: string; galleryTitle?: string | null; gallerySeries?: string | null; galleryIntro?: string | null }; type?: { name?: string } };
         code = data.workshop.code;
         const url = new URL(location.href);
         url.searchParams.set("c", code);
@@ -248,7 +249,18 @@ import Layout from "../../layouts/Layout.astro";
         const school = $("[data-gl-school]");
         school.textContent = data.workshop.schoolName;
         school.hidden = false;
-        document.title = "Gallery Collection | UNSTITCHxCREATE26 | Unstitch";
+        // The wording is set per booking in Admin; blank fields fall back to a plain default.
+        const w = data.workshop;
+        const title = w.galleryTitle || "Gallery Collection";
+        $("[data-gl-title]").textContent = title;
+        const series = $("[data-gl-series]");
+        series.textContent = w.gallerySeries || "";
+        series.hidden = !w.gallerySeries;
+        const typeName = data.type?.name || "";
+        const kind = !typeName ? "workshop" : /workshop/i.test(typeName) ? typeName : `${typeName} workshop`;
+        $("[data-gl-intro]").textContent = w.galleryIntro || `This digital gallery shows creations made by participants in Unstitch's ${kind} at ${w.schoolName}.`;
+        galleryName = [title, w.gallerySeries].filter(Boolean).join(" | ");
+        document.title = `${galleryName} | Unstitch`;
         await loadPhotos();
         return;
       }
@@ -268,7 +280,7 @@ import Layout from "../../layouts/Layout.astro";
     const status = $("[data-gl-status]");
     const url = location.href;
     // On a phone this opens the share sheet; elsewhere it copies the link.
-    if (navigator.share) { try { await navigator.share({ title: "Gallery Collection | UNSTITCHxCREATE26", url }); return; } catch (e) { if ((e as DOMException).name === "AbortError") return; } }
+    if (navigator.share) { try { await navigator.share({ title: galleryName, url }); return; } catch (e) { if ((e as DOMException).name === "AbortError") return; } }
     try { await navigator.clipboard.writeText(url); status.textContent = "Link copied."; }
     catch { status.textContent = "Copy this address from your browser's address bar."; }
   });
