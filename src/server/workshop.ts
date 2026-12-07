@@ -490,7 +490,7 @@ export default async function handler(req: any, res: any): Promise<any> {
       });
       res.setHeader('Cache-Control', 'no-store');
       // Only the year is needed (the gallery's wall labels show it); the exact time stays private.
-      return sendJson(res, 200, { photos: photos.map((p) => ({ id: p.id, caption: p.caption, displayName: p.displayName, year: p.createdAt.getFullYear() })) });
+      return sendJson(res, 200, { photos: photos.map((p: { id: string; caption: string | null; displayName: string | null; createdAt: Date }) => ({ id: p.id, caption: p.caption, displayName: p.displayName, year: p.createdAt.getFullYear() })) });
     } catch (err) {
       console.error('[workshop] Gallery lookup failed:', err);
       return sendJson(res, 500, { error: 'Unable to load the gallery right now.' });
