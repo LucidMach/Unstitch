@@ -973,6 +973,10 @@ model Workshop {
   workshopDate DateTime? @map("workshop_date") @db.Date
   teams        Int       @default(9)
   notes        String?
+  // Optional wording for this booking's gallery page (/workshop/gallery). Blank = a sensible default built from the school name.
+  galleryTitle  String?  @map("gallery_title") @db.VarChar(120)
+  gallerySeries String?  @map("gallery_series") @db.VarChar(120)
+  galleryIntro  String?  @map("gallery_intro") @db.VarChar(600)
   active       Boolean   @default(true)
   expiresAt    DateTime? @map("expires_at")
   // Random key for the facilitator's own link (/workshop?f=<key>). Students
@@ -1053,6 +1057,8 @@ model WorkshopPhoto {
   displayName  String?  @map("display_name") @db.VarChar(80)
   contact      String?  @db.VarChar(200)
   approved     Boolean  @default(false)
+  // Did they tick "happy for the team to share this on the gallery page"? Optional; an unticked photo is never approved.
+  shareOk      Boolean  @default(true) @map("share_ok")
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([workshopId, approved])

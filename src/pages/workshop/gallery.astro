@@ -7,8 +7,8 @@ import Layout from "../../layouts/Layout.astro";
 ---
 
 <Layout
-  title="Photo gallery | Unstitch"
-  description="Photos from an Unstitch workshop."
+  title="Gallery Collection | Unstitch"
+  description="Creations from an Unstitch workshop."
   noindex={true}
   showNavbar={false}
   showTicker={false}
@@ -35,58 +35,168 @@ import Layout from "../../layouts/Layout.astro";
     </section>
 
     <div class="gl-wrap" data-gl-main hidden>
-      <p class="gl-eyebrow">Photo gallery</p>
-      <h1 class="gl-title" data-gl-title>What we made</h1>
-      <p class="gl-lead">Photos shared by people at this workshop. New photos appear here once the Unstitch team has looked at them.</p>
+      <h1 class="gl-title" data-gl-title>Gallery Collection</h1>
+      <p class="gl-series" data-gl-series hidden></p>
+      <p class="gl-lead" data-gl-intro></p>
       <p class="gl-actions">
-        <a class="btn btn-filled" href="/workshop" data-gl-share>Share your photo</a>
-        <button type="button" class="gl-link" data-gl-copy>Copy link to this gallery</button>
-        <button type="button" class="gl-link" data-gl-refresh>Refresh</button>
+        <button type="button" class="gl-link" data-gl-copy>Share this collection</button>
+        <span class="gl-count" data-gl-count></span>
       </p>
       <p class="gl-muted" data-gl-status role="status"></p>
       <div class="gl-grid" data-gl-grid></div>
     </div>
+
+    <!-- Photo viewer: a photo opens here, with arrows to the next and previous one -->
+    <dialog class="gl-lb" data-gl-lb aria-label="Photo viewer">
+      <button type="button" class="gl-lb__btn gl-lb__close" data-gl-close aria-label="Close the photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <button type="button" class="gl-lb__btn gl-lb__nav gl-lb__prev" data-gl-prev aria-label="Previous photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <figure class="gl-lb__fig">
+        <img class="gl-lb__img" data-gl-lb-img alt="" />
+        <figcaption class="gl-lb__cap" data-gl-lb-cap></figcaption>
+      </figure>
+      <button type="button" class="gl-lb__btn gl-lb__nav gl-lb__next" data-gl-next aria-label="Next photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+      <p class="gl-lb__count" data-gl-lb-count role="status"></p>
+    </dialog>
   </main>
 </Layout>
 
 <style is:global>
-  .gl { --ink: #382F3D; --paper: #FAF7F2; min-height: 100vh;
-    background-color: var(--paper);
-    background-image: linear-gradient(rgba(56, 47, 61, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 47, 61, 0.07) 1px, transparent 1px);
-    background-size: 28px 28px; color: var(--ink); font-family: var(--font-body); }
-  .gl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--gutter); border-bottom: 1.5px solid var(--ink); }
+  .gl { --ink: #382F3D; --paper: #FFFFFF; --hair: #d9d5dc; min-height: 100vh;
+    background-color: var(--paper); color: var(--ink); font-family: var(--font-body); }
+  .gl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--gutter); border-bottom: 1px solid var(--hair); }
   .gl-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
   .gl-school { font-size: 0.85rem; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .gl-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .gl-eyebrow { font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
   .gl-title { font-family: var(--font-display); font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 10px; }
-  .gl-lead { font-size: 1.1rem; line-height: 1.5; margin: 0 0 16px; max-width: 58ch; }
+  .gl-series { font-family: var(--font-display); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.14em; margin: 0 0 18px; }
+  .gl-lead { font-size: 1.05rem; line-height: 1.6; margin: 0 0 18px; }
+  .gl-count { font-size: 0.9rem; color: #6b6270; }
   .gl-muted { color: #555; font-size: 0.95rem; line-height: 1.5; margin: 0 0 14px; }
-  .gl-wrap { width: min(1200px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: 32px 0 72px; }
-  .gl-actions { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 0 0 14px; }
+  .gl-wrap { width: min(1200px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: 44px 0 80px; }
+  .gl-actions { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; margin: 0 0 28px; padding-bottom: 18px; border-bottom: 1px solid var(--hair); }
   .gl-link { appearance: none; background: none; border: 0; padding: 8px 2px; font: inherit; font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: var(--ink); }
-  .gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-  .gl-item { margin: 0; border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff; overflow: hidden; }
-  .gl-item a { display: block; }
-  .gl-item img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eee; }
-  .gl-item figcaption { padding: 10px 12px 12px; font-size: 0.95rem; line-height: 1.35; }
-  .gl-item figcaption:empty { display: none; }
+  /* Masonry: every photo shows whole (not cropped to one shape), packed into columns */
+  .gl-grid { column-width: 280px; column-gap: 14px; }
+  /* Each creation is a gallery "wall label" card: the work on a pale mat, then maker, title and year underneath. */
+  .gl-item { margin: 0 0 14px; break-inside: avoid; border: 1px solid var(--hair); background: #fff; overflow: hidden; }
+  .gl-item img { display: block; width: 100%; height: auto; min-height: 140px; background: #f3f1f0; }
+  .gl-label { padding: 18px 20px 22px; font-size: 1rem; line-height: 1.45; }
+  .gl-label__who { margin: 0; font-family: var(--font-display); font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; font-size: 0.95rem; }
+  .gl-label__title { margin: 2px 0 0; font-style: italic; }
+  .gl-label__year { margin: 2px 0 0; color: #6b6270; }
+  .gl-item .gl-item__open:hover img { opacity: 0.92; }
   .gl-gate { display: grid; place-items: center; min-height: calc(100vh - 62px); padding: 24px var(--gutter); }
   .gl-card { width: min(440px, 100%); border: 1.5px solid var(--ink); border-radius: var(--radius); padding: 28px 24px; background: #fff; }
   .gl-gate__form { display: grid; gap: 12px; margin-top: 8px; }
   .gl-code { font: inherit; font-size: 1.4rem; font-family: var(--font-display); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-align: center; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: var(--radius); width: 100%; box-sizing: border-box; }
+  .gl-item button.gl-item__open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .gl-item button.gl-item__open:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+
+  /* Photo viewer */
+  dialog.gl-lb { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: transparent; color: #fff; }
+  dialog.gl-lb[open] { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; }
+  dialog.gl-lb::backdrop { background: rgba(26, 20, 30, 0.94); }
+  .gl-lb__fig { margin: 0; display: grid; justify-items: center; gap: 12px; padding: 56px 0 64px; min-width: 0; }
+  .gl-lb__img { display: block; max-width: 100%; max-height: calc(100vh - 190px); width: auto; height: auto; object-fit: contain; border: 2px solid #fff; border-radius: var(--radius); background: #222; }
+  .gl-lb__cap { max-width: 60ch; text-align: center; font-size: 1rem; line-height: 1.45; }
+  .gl-lb__cap strong { text-transform: uppercase; letter-spacing: 0.03em; font-size: 0.95rem; display: block; }
+  .gl-lb__cap em { display: block; }
+  .gl-lb__cap:empty { display: none; }
+  .gl-lb__count { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; font-size: 0.9rem; letter-spacing: 0.04em; color: #d7cfdb; }
+  .gl-lb__btn { appearance: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1.5px solid #fff; border-radius: 50%; background: #382F3D; color: #fff; cursor: pointer; }
+  .gl-lb__btn:hover { background: #fff; color: #382F3D; }
+  .gl-lb__btn:focus-visible { outline: 3px solid #F7D55C; outline-offset: 2px; }
+  .gl-lb__btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .gl-lb__close { position: absolute; top: 14px; right: 14px; z-index: 2; }
+  .gl-lb__nav { justify-self: center; }
+  .gl-lb--single .gl-lb__nav { visibility: hidden; }
+  @media (max-width: 640px) {
+    dialog.gl-lb[open] { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+    .gl-lb__btn { width: 40px; height: 40px; }
+  }
   .gl .btn { cursor: pointer; }
   .gl [hidden] { display: none !important; }
 </style>
 
 <script>
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
-  type Photo = { id: string; caption: string | null; displayName: string | null };
+  type Photo = { id: string; caption: string | null; displayName: string | null; year?: number };
   let code = "";
+  let photos: Photo[] = [];
+  let current = -1;
+  let galleryName = "Gallery Collection";
 
   const gate = $("[data-gl-gate]");
   const main = $("[data-gl-main]");
   const gateMsg = (text: string) => { $("[data-gl-gate-msg]").textContent = text; };
+
+  const lb = $<HTMLDialogElement>("[data-gl-lb]");
+  const lbImg = $<HTMLImageElement>("[data-gl-lb-img]");
+  const photoUrl = (p: Photo) => `/api/workshop?photo=${encodeURIComponent(p.id)}`;
+  // The wall label: maker (capitals), title (italic; "Untitled" when they left it blank), year.
+  function labelParts(p: Photo) {
+    return { who: p.displayName || "", title: p.caption || "Untitled", year: p.year ? String(p.year) : "" };
+  }
+  function labelNode(p: Photo, cls: "card" | "viewer"): DocumentFragment | HTMLElement {
+    const { who, title, year } = labelParts(p);
+    const make = (tag: string, text: string, c = "") => { const n = document.createElement(tag); if (c) n.className = c; n.textContent = text; return n; };
+    if (cls === "viewer") {
+      const f = document.createDocumentFragment();
+      if (who) f.append(make("strong", who));
+      f.append(make("em", title));
+      if (year) f.append(make("span", year));
+      return f;
+    }
+    const box = document.createElement("figcaption");
+    box.className = "gl-label";
+    if (who) box.append(make("p", who, "gl-label__who"));
+    box.append(make("p", title, "gl-label__title"));
+    if (year) box.append(make("p", year, "gl-label__year"));
+    return box;
+  }
+
+  // Opens (or moves to) photo number i. The arrows wrap round, so the last photo's "next" is the first.
+  function showPhoto(i: number) {
+    if (!photos.length) return;
+    current = (i + photos.length) % photos.length;
+    const p = photos[current];
+    lbImg.src = photoUrl(p);
+    lbImg.alt = p.caption || "A photo shared at the workshop";
+    $("[data-gl-lb-cap]").replaceChildren(labelNode(p, "viewer"));
+    $("[data-gl-lb-count]").textContent = `${current + 1} of ${photos.length}`;
+    lb.classList.toggle("gl-lb--single", photos.length < 2);
+    if (!lb.open) lb.showModal();
+    // Fetch the neighbours now so the arrows feel instant.
+    for (const n of [current + 1, current - 1]) { const q = photos[(n + photos.length) % photos.length]; if (q) new Image().src = photoUrl(q); }
+  }
+  function closeViewer() { if (lb.open) lb.close(); }
+
+  $("[data-gl-prev]").addEventListener("click", () => showPhoto(current - 1));
+  $("[data-gl-next]").addEventListener("click", () => showPhoto(current + 1));
+  $("[data-gl-close]").addEventListener("click", closeViewer);
+  // Esc closes (built in); the arrow keys move between photos.
+  lb.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); showPhoto(current - 1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); showPhoto(current + 1); }
+  });
+  // A click on the dark area (not the photo or a button) closes it.
+  lb.addEventListener("click", (e) => { if (e.target === lb) closeViewer(); });
+  // Swipe left or right on a phone.
+  let touchX: number | null = null;
+  lb.addEventListener("touchstart", (e) => { touchX = e.touches[0]?.clientX ?? null; }, { passive: true });
+  lb.addEventListener("touchend", (e) => {
+    const x = e.changedTouches[0]?.clientX;
+    if (touchX !== null && x !== undefined && Math.abs(x - touchX) > 50) showPhoto(current + (x < touchX ? 1 : -1));
+    touchX = null;
+  }, { passive: true });
+  lb.addEventListener("close", () => { lbImg.removeAttribute("src"); });
 
   async function loadPhotos() {
     const status = $("[data-gl-status]");
@@ -94,23 +204,32 @@ import Layout from "../../layouts/Layout.astro";
       const res = await fetch(`/api/workshop?code=${encodeURIComponent(code)}&gallery=1`, { headers: { Accept: "application/json" } });
       if (!res.ok) { status.textContent = "We couldn't load the photos just now. Try again in a moment."; return; }
       const data = (await res.json()) as { photos: Photo[] };
+      // If the viewer is open while the list refreshes, keep showing the same photo even if the order moved.
+      const openId = lb.open && current >= 0 ? photos[current]?.id : null;
+      photos = data.photos;
       const grid = $("[data-gl-grid]");
-      grid.replaceChildren(...data.photos.map((p) => {
+      grid.replaceChildren(...photos.map((p, i) => {
         const fig = document.createElement("figure");
         fig.className = "gl-item";
-        const a = document.createElement("a");
-        a.href = `/api/workshop?photo=${encodeURIComponent(p.id)}`;
-        a.target = "_blank"; a.rel = "noopener";
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "gl-item__open";
+        btn.setAttribute("aria-label", `Open photo ${i + 1} of ${photos.length}${p.caption ? `: ${p.caption}` : ""}`);
+        btn.addEventListener("click", () => showPhoto(i));
         const img = document.createElement("img");
-        img.src = a.href; img.loading = "lazy";
+        img.src = photoUrl(p); if (photos.length > 30) img.loading = "lazy";
         img.alt = p.caption || "A photo shared at the workshop";
-        a.append(img);
-        const cap = document.createElement("figcaption");
-        cap.textContent = [p.caption, p.displayName ? `by ${p.displayName}` : ""].filter(Boolean).join(" · ");
-        fig.append(a, cap);
+        btn.append(img);
+        fig.append(btn, labelNode(p, "card"));
         return fig;
       }));
-      status.textContent = data.photos.length ? "" : "No photos here yet. Check back soon.";
+      // A photo that was open but has since been hidden: close the viewer rather than show a stale one.
+      if (openId) {
+        const at = photos.findIndex((p) => p.id === openId);
+        if (at < 0) closeViewer();
+        else { current = at; $("[data-gl-lb-count]").textContent = `${current + 1} of ${photos.length}`; lb.classList.toggle("gl-lb--single", photos.length < 2); }
+      }
+      $("[data-gl-count]").textContent = data.photos.length ? `${data.photos.length} ${data.photos.length === 1 ? "creation" : "creations"}` : "";
+      status.textContent = data.photos.length ? "" : "Nothing here yet. Check back soon.";
     } catch { status.textContent = "We couldn't load the photos just now. Try again in a moment."; }
   }
 
@@ -120,7 +239,7 @@ import Layout from "../../layouts/Layout.astro";
     try {
       const res = await fetch(`/api/workshop?code=${encodeURIComponent(code)}`, { headers: { Accept: "application/json" } });
       if (res.ok) {
-        const data = (await res.json()) as { workshop: { code: string; schoolName: string }; type?: { name?: string } };
+        const data = (await res.json()) as { workshop: { code: string; schoolName: string; galleryTitle?: string | null; gallerySeries?: string | null; galleryIntro?: string | null }; type?: { name?: string } };
         code = data.workshop.code;
         const url = new URL(location.href);
         url.searchParams.set("c", code);
@@ -130,8 +249,18 @@ import Layout from "../../layouts/Layout.astro";
         const school = $("[data-gl-school]");
         school.textContent = data.workshop.schoolName;
         school.hidden = false;
-        $<HTMLAnchorElement>("[data-gl-share]").href = `/workshop?c=${encodeURIComponent(code)}`;
-        document.title = `Photo gallery | ${data.workshop.schoolName} | Unstitch`;
+        // The wording is set per booking in Admin; blank fields fall back to a plain default.
+        const w = data.workshop;
+        const title = w.galleryTitle || "Gallery Collection";
+        $("[data-gl-title]").textContent = title;
+        const series = $("[data-gl-series]");
+        series.textContent = w.gallerySeries || "";
+        series.hidden = !w.gallerySeries;
+        const typeName = data.type?.name || "";
+        const kind = !typeName ? "workshop" : /workshop/i.test(typeName) ? typeName : `${typeName} workshop`;
+        $("[data-gl-intro]").textContent = w.galleryIntro || `This digital gallery shows creations made by participants in Unstitch's ${kind} at ${w.schoolName}.`;
+        galleryName = [title, w.gallerySeries].filter(Boolean).join(" | ");
+        document.title = `${galleryName} | Unstitch`;
         await loadPhotos();
         return;
       }
@@ -147,10 +276,12 @@ import Layout from "../../layouts/Layout.astro";
   }
 
   $<HTMLFormElement>("[data-gl-gate-form]").addEventListener("submit", (e) => { e.preventDefault(); void open($<HTMLInputElement>("[data-gl-code]").value); });
-  $("[data-gl-refresh]").addEventListener("click", () => { void loadPhotos(); });
   $("[data-gl-copy]").addEventListener("click", async () => {
     const status = $("[data-gl-status]");
-    try { await navigator.clipboard.writeText(location.href); status.textContent = "Link copied."; }
+    const url = location.href;
+    // On a phone this opens the share sheet; elsewhere it copies the link.
+    if (navigator.share) { try { await navigator.share({ title: galleryName, url }); return; } catch (e) { if ((e as DOMException).name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); status.textContent = "Link copied."; }
     catch { status.textContent = "Copy this address from your browser's address bar."; }
   });
   setInterval(() => { if (code && !document.hidden && !main.hidden) void loadPhotos(); }, 60000);

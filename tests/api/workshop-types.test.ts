@@ -142,6 +142,21 @@ describe('a booking and its workshop type', () => {
     expect(db.workshop.create.mock.calls[1][0].data.typeId).toBeNull();
   });
 
+  it('saves the optional gallery wording on a booking (blank becomes null) and serves it with the booking', async () => {
+    db.workshop.findUnique.mockResolvedValue(null);
+    db.workshop.findFirst.mockResolvedValue(null);
+    db.workshop.create.mockImplementation(async ({ data }: any) => ({ id: 'w1', ...data }));
+    await save({ galleryTitle: ' Gallery Collection ', gallerySeries: 'UNSTITCHxCREATE26', galleryIntro: 'Made at CREATE 2026.' });
+    expect(db.workshop.create.mock.calls[0][0].data).toMatchObject({ galleryTitle: 'Gallery Collection', gallerySeries: 'UNSTITCHxCREATE26', galleryIntro: 'Made at CREATE 2026.' });
+    await save({ galleryTitle: '', gallerySeries: null });
+    expect(db.workshop.create.mock.calls[1][0].data).toMatchObject({ galleryTitle: null, gallerySeries: null, galleryIntro: null });
+    const row = { code: 'K7Q4MX', schoolName: 'Test School', workshopDate: null, teams: 9, active: true, expiresAt: new Date(Date.now() + 86_400_000), type: null };
+    db.workshop.findUnique.mockResolvedValue({ ...row, galleryTitle: 'Our wall', gallerySeries: null, galleryIntro: undefined });
+    const res = createMockRes();
+    await publicHandler({ method: 'GET', url: '/api/workshop?code=K7Q4MX', headers: { 'x-forwarded-for': '10.9.0.3' } } as any, res);
+    expect(res.body.workshop).toMatchObject({ galleryTitle: 'Our wall', gallerySeries: null, galleryIntro: null });
+  });
+
   it('refuses a type that does not exist', async () => {
     db.workshop.findUnique.mockResolvedValue(null);
     db.workshop.findFirst.mockResolvedValue(null);

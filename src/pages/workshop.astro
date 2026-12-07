@@ -2055,7 +2055,7 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
     }
     const consent = el("label", "wk-gal__consent");
     const tick = el("input"); tick.type = "checkbox";
-    consent.append(tick, el("span", "", "I'm happy for the Unstitch team to share this photo on this page."));
+    consent.append(tick, el("span", "", "I'm happy for the Unstitch team to share this photo on this page (optional)."));
     form.append(consent);
     if (b.note) form.append(el("p", "wk-txt--small", b.note));
     const msg = el("p", "wk-gal__msg"); msg.setAttribute("role", "status");
@@ -2078,14 +2078,13 @@ const planTotal = phases.reduce((n, p) => n + p.minutes, 0);
       e.preventDefault();
       if (!currentWorkshop) return;
       if (!prepared) { say("Choose a photo first.", true); return; }
-      if (!tick.checked) { say("Please tick the box to say you're happy for the team to share it.", true); return; }
       send.disabled = true; say("Sending…");
       try {
         const res = await fetch("/api/workshop", {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
-            kind: "photo", code: currentWorkshop.code, submissionId: photoSubmission, image: prepared, consent: true,
+            kind: "photo", code: currentWorkshop.code, submissionId: photoSubmission, image: prepared, consent: tick.checked,
             caption: caption.value.trim(), displayName: nameIn?.value.trim() || "", contact: "",
           }),
         });
